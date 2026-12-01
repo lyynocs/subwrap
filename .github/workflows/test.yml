@@ -1,0 +1,28 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # Runs the real inline script from index.html against a stub DOM.
+      - name: Regression suite
+        run: node test/regress.mjs
+
+      # JSON-LD, FAQ consistency, markup balance, domain consistency, DOM wiring.
+      - name: Structural validation
+        run: node test/validate.mjs

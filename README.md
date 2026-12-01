@@ -1,5 +1,7 @@
 # SubWrap — 日本語字幕の自動改行ツール
 
+[![test](https://github.com/lyynocs/subwrap/actions/workflows/test.yml/badge.svg)](https://github.com/lyynocs/subwrap/actions/workflows/test.yml)
+
 SRT / ASS / VTT の字幕を「1行20字・2行まで」に自動で整える、ブラウザだけで動くツールです。
 
 **https://telop.icu**

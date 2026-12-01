@@ -66,8 +66,8 @@ console.log('\nDomain consistency');
 const canon = html.match(/<link rel="canonical" href="https:\/\/([^/"]+)\//);
 check(!!canon, 'canonical carries an absolute URL');
 const host = canon && canon[1];
-// third-party hosts that are allowed to appear (analytics, schema.org vocab)
-const ALLOW_HOSTS = new Set(['schema.org', 'cloud.umami.is']);
+// third-party hosts that are allowed to appear (analytics, schema.org vocab, repo link)
+const ALLOW_HOSTS = new Set(['schema.org', 'cloud.umami.is', 'github.com']);
 const hosts = [...new Set([...html.matchAll(/https:\/\/([^/"'\s<)]+)/g)].map((m) => m[1]))];
 const foreign = hosts.filter((h) => h !== host && !ALLOW_HOSTS.has(h));
 check(foreign.length === 0, `only ${host} + allowlisted third parties in index.html`, foreign.join(', '));
