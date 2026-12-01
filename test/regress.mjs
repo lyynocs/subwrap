@@ -386,6 +386,7 @@ console.log('\n[16] timecode: parse fractional seconds/centiseconds, format back
   eq(api.srtTime(1000), '00:00:01,000', 'SRT pads milliseconds');
   eq(api.assTime(3723004), '1:02:03.00', 'ASS time formatting (hours unpadded)');
   eq(api.assTime(1500), '0:00:01.50', 'ASS keeps centiseconds');
+  eq(api.assTime(929995), '0:15:30.00', 'centiseconds carry into the next second, not .100');
 }
 
 console.log('\n[17] detect + parsers: malformed/odd inputs');
@@ -478,6 +479,27 @@ console.log('\n[19] wrapCue: whitespace, \\N, exact width, kinsoku tail');
   eq(smallKana.lines, ['あ'.repeat(19), 'ティー'], 'hard cut backs off before a small kana');
   const headQ = api.wrapCue('あ'.repeat(20) + '？', 20);
   eq(headQ.lines, ['あ'.repeat(19), 'あ？'], 'hard cut backs off before a leading question mark');
+
+  const doubleParen = api.wrapCue('（獅郎）((そんなことはない))((ん…))', 20);
+  ok(!doubleParen.lines.some(l => '（(「『【〔〈《［｛'.includes(l.slice(-1))),
+     'consecutive opening brackets both leave the line end');
+  eq(doubleParen.lines.join(''), '（獅郎）((そんなことはない))((ん…))', 'content kept around brackets');
+
+  const headParen = api.wrapCue('((忙しいんだよ。１人で食ってくれば？))', 20);
+  eq(headParen.lines, ['((忙しいんだよ。１人で食ってくれ', 'ば？))'],
+     'full line pushes a char so closing brackets do not start the next line');
+
+  const enumDot = api.wrapCue('２・２・３・４・５・６・７・８・９・１０。頑張れよ 坊や。 頑張れ。', 20);
+  eq(enumDot.lines, ['２・２・３・４・５・６・７・８・９・', '１０。頑張れよ 坊や。 頑張れ。'],
+     'enumerated digits split at the middle dot, keeping 10 intact and no leading punctuation');
+  eq(enumDot.lines.join(''), '２・２・３・４・５・６・７・８・９・１０。頑張れよ 坊や。 頑張れ。',
+     'enumerated digits keep every character');
+
+  const ellipsisMid = api.wrapCue('（美佐子）佐伯くん！≪血圧低下！…ブドウ糖とインシュリン用意して！≫', 16);
+  eq(ellipsisMid.lines, ['（美佐子）佐伯くん！≪血圧低', '下！…ブドウ糖とインシュリン用意', 'して！≫'],
+     'a full line pushes chars down so a mid-cue ellipsis never starts a line');
+  eq(ellipsisMid.lines.join(''), '（美佐子）佐伯くん！≪血圧低下！…ブドウ糖とインシュリン用意して！≫',
+     'mid-cue ellipsis keeps every character');
 }
 
 console.log('\n[20] cue splitting: apportioned time, contiguous, totals preserved');
@@ -711,6 +733,9 @@ console.log('\n[30] wrapCue: pathological inputs terminate, keep every character
     ['…'.repeat(40), 10, 'only line-head-forbidden characters'],
     ['「'.repeat(30), 6, 'only opening brackets'],
     ['あ（'.repeat(30), 7, 'alternating text and brackets'],
+    // width must win over kinsoku: the forbidden run is longer than the line
+    ['ああああ（（ぁ', 2, 'consecutive opening brackets at a 2-char budget'],
+    ['あ' + 'ぁ'.repeat(30), 6, 'long run of small kana'],
   ];
   for (const [src, mc, label] of nasty) {
     const t0 = Date.now();

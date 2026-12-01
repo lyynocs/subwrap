@@ -283,7 +283,8 @@ const NG_TAIL = '（(「『【〔〈《［｛';
 
 const isWordChar = c => /[A-Za-z0-9０-９]/.test(c || '');
 const isDigit = c => /[0-9０-９]/.test(c || '');
-const isJa = c => /[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uFF66-\uFF9F]/.test(c || '');
+// 中黒「・」は区切り記号なので単位扱いしない（２・２ のような列挙で切れ目が消えるのを防ぐ）
+const isJa = c => c !== '・' && /[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uFF66-\uFF9F]/.test(c || '');
 // 数字と和字（2026年 / 3つ / 1人）の間は切らない
 const isNumUnit = (a, b) => (isDigit(a) && isJa(b)) || (isJa(a) && isDigit(b));
 // この位置で改行してよいか（英単語・数字と単位の途中は不可）
@@ -307,28 +308,84 @@ function wrapCue(text, maxChars, kinsoku = true) {
   let line = '';
   const flush = () => { const t = line.replace(/\s+$/, ''); if (t) lines.push(t); line = ''; };
 
-  for (let seg of segs) {
+  const queue = segs.slice();
+  while (queue.length) {
+    let seg = queue.shift();
     // 1つの塊が1行に収まらない → 文字数で切り分け
     while (seg.length > maxChars) {
       let cut = maxChars - line.length;
-      if (cut <= 0) { flush(); cut = maxChars; }
+      if (cut <= 0) {
+        // 現在の行が満杯で続きの先頭が行頭禁則 → 行末の文字を次行へ送る（追い出し）
+        if (kinsoku && line.length > 1 && seg && NG_HEAD.includes(seg[0])) {
+          while (seg && NG_HEAD.includes(seg[0]) && line.length > 1) {
+            seg = line.slice(-1) + seg;
+            line = line.slice(0, -1);
+          }
+          // 追い出しの結果、行末に開き括弧が残るなら、それも次行へ送る
+          while (line.length > 1 && NG_TAIL.includes(line.slice(-1))) {
+            seg = line.slice(-1) + seg;
+            line = line.slice(0, -1);
+          }
+        }
+        flush();
+        cut = maxChars;
+      }
       let i = cut;
       // 英単語・数字と単位（2026年 など）の途中、および行頭禁則になる位置では切らない
       while (i > 0 && i < seg.length &&
              (!canBreak(seg[i - 1], seg[i]) || NG_HEAD.includes(seg[i]))) i--;
-      if (i <= 0) i = cut;
+      if (i <= 0) {
+        if (line.length > 0) {
+          // 行頭禁則を前行へのぶら下げ／追い出しで処理してから、次の行で切り直す
+          let k = 0;
+          while (k < seg.length && NG_HEAD.includes(seg[k])) k++;
+          if (line.length + k <= maxChars) {
+            line += seg.slice(0, k);
+            seg = seg.slice(k);
+          } else {
+            while (seg && NG_HEAD.includes(seg[0]) && line.length > 1) {
+              seg = line.slice(-1) + seg;
+              line = line.slice(0, -1);
+            }
+            while (line.length > 1 && NG_TAIL.includes(line.slice(-1))) {
+              seg = line.slice(-1) + seg;
+              line = line.slice(0, -1);
+            }
+          }
+          flush();
+          line = '';
+          if (!seg) break;
+          continue;
+        }
+        // 行が空：次行の行頭が禁則にならない切れ目を優先する
+        let j = Math.min(cut, seg.length - 1);
+        while (j > 0 && NG_HEAD.includes(seg[j])) j--;
+        if (j > 0 && !NG_HEAD.includes(seg[j])) {
+          i = j;
+        } else {
+          // 先頭から禁則が続く：その連続をこの行に載せる（次行は非禁則から始める）
+          let k = 0;
+          while (k < seg.length && NG_HEAD.includes(seg[k])) k++;
+          // 幅は絶対に超えない（連続が長すぎる場合は禁則より幅を優先する）
+          i = Math.min((k > 0 && k < seg.length) ? k : cut, cut);
+          if (i <= 0) i = 1;
+        }
+      }
       let head = seg.slice(0, i);
       // 行末禁則：開き括弧で終わるなら1文字戻す。
       // 戻すと空行になる（head が括弧1文字）ときは、予算が2文字以上なら1文字伸ばす。
       // 予算が1文字しかないときは、その行を確定して次の行頭で切る（括弧だけの行を作らない）。
       if (kinsoku && head && NG_TAIL.includes(head.slice(-1))) {
         if (head.length > 1) {
-          head = head.slice(0, -1);
-        } else if (cut >= 2) {
+          while (head.length > 1 && NG_TAIL.includes(head.slice(-1))) head = head.slice(0, -1);
+        } else if (cut >= 2 && !NG_HEAD.includes(seg[1]) && !NG_HEAD.includes(seg[2])) {
           head = seg.slice(0, 2);
         } else if (maxChars >= 2) {
-          flush();
-          continue;
+          if (line.length > 0) { flush(); continue; }
+          // 行頭から開き括弧が続く場合でも必ず前進する
+          let j = 0;
+          while (j < seg.length && NG_TAIL.includes(seg[j])) j++;
+          head = seg.slice(0, Math.min(j < seg.length ? j + 1 : j, cut));
         }
       }
       // 前進保証：どの経路でも最低1文字は消費する
@@ -352,11 +409,28 @@ function wrapCue(text, maxChars, kinsoku = true) {
       }
       if (moved) seg = moved + seg;
       flush();
-      // 行頭禁則：句読点で始まるなら前の行にぶら下げる
-      if (kinsoku && lines.length && NG_HEAD.includes(seg[0]) && lines[lines.length - 1].length < maxChars) {
-        lines[lines.length - 1] += seg[0];
-        seg = seg.slice(1);
+      // 行頭禁則：次行の先頭が禁則文字なら、ぶら下げ or 追い出し
+      if (kinsoku && lines.length && seg && NG_HEAD.includes(seg[0])) {
+        let k = 0;
+        while (k < seg.length && NG_HEAD.includes(seg[k])) k++;
+        const prev = lines[lines.length - 1];
+        if (prev.length + k <= maxChars) {
+          lines[lines.length - 1] = prev + seg.slice(0, k);
+          seg = seg.slice(k);
+        } else {
+          // 前の行に余白がない → 行末の文字を次行へ送って行頭を合法にする
+          while (seg && NG_HEAD.includes(seg[0]) && lines[lines.length - 1].length > 1) {
+            seg = lines[lines.length - 1].slice(-1) + seg;
+            lines[lines.length - 1] = lines[lines.length - 1].slice(0, -1);
+          }
+          // 追い出しの結果、前行末に開き括弧が残るなら、それも次行へ送る
+          while (lines[lines.length - 1].length > 1 && NG_TAIL.includes(lines[lines.length - 1].slice(-1))) {
+            seg = lines[lines.length - 1].slice(-1) + seg;
+            lines[lines.length - 1] = lines[lines.length - 1].slice(0, -1);
+          }
+        }
       }
+      if (seg.length > maxChars) { queue.unshift(seg); line = ''; continue; }
       line = seg;
     }
   }
@@ -390,8 +464,10 @@ const srtTime = ms => {
   return `${pad(h)}:${pad(m)}:${pad(s)},${pad(x, 3)}`;
 };
 const assTime = ms => {
-  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000),
-        s = Math.floor(ms % 60000 / 1000), cs = Math.round(ms % 1000 / 10);
+  // 厘秒で丸めた後に繰り上がる（例: 929995ms → 0:15:30.00、.100 にしない）
+  const t = Math.round(ms / 10);
+  const h = Math.floor(t / 360000), m = Math.floor(t % 360000 / 6000),
+        s = Math.floor(t % 6000 / 100), cs = t % 100;
   return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
 };
 
@@ -648,9 +724,9 @@ function processText(src, o = {}) {
       let t = c.start;
       groups.forEach((g, i) => {
         const len = g.join('').length;
-        const end = i === groups.length - 1 ? c.end : t + Math.max(20, Math.round(dur * len / total));
-        result.push({ ...c, speaker, lines: g, start: t, end: Math.min(end, c.end) });
-        t = end;
+        const capped = i === groups.length - 1 ? c.end : Math.min(t + Math.max(20, Math.round(dur * len / total)), c.end);
+        result.push({ ...c, speaker, lines: g, start: t, end: capped });
+        t = capped;
       });
     }
   }
