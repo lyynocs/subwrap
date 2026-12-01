@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕の自動改行ツール｜20字2行・禁則・表記統一・形式変換・検査（無料）</title>
+<meta name="description" content="SRT・ASS・VTTの字幕を1行20字・2行までに自動改行。禁則処理、表記の統一（用語集）、SRT/VTT/ASSの形式変換、1秒4文字の速さ検査、複数ファイルの一括処理に対応。登録不要・ブラウザ内で完結し、ファイルはアップロードされません。">
+<meta name="keywords" content="字幕 改行,字幕 自動改行,禁則処理,テロップ 改行,SRT 改行,ASS 改行,字幕 20文字,VTT 改行,YouTube 字幕">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#2F6BFF">
+<link rel="canonical" href="https://telop.icu/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SubWrap">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://telop.icu/">
+<meta property="og:title" content="字幕の自動改行ツール｜20字・2行・禁則処理に自動対応">
+<meta property="og:description" content="SRT/ASS/VTTを貼るだけで、読みやすい位置に自動で改行。禁則処理・英文数字の保護・長すぎる字幕の自動分割に対応。">
+<meta property="og:image" content="https://telop.icu/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="字幕の自動改行ツール">
+<meta name="twitter:description" content="20字・2行・禁則処理に自動対応。ブラウザ内で完結。">
+<meta name="twitter:image" content="https://telop.icu/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232F6BFF'/><path d='M26 40h48M26 54h30' stroke='white' stroke-width='9' stroke-linecap='round'/><path d='M62 66l10 6-10 6z' fill='white'/></svg>">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"SubWrap 字幕の自動改行ツール","url":"https://telop.icu/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","inLanguage":"ja","description":"日本語字幕を1行20字・2行までに自動改行。禁則処理と句読点優先の分割に対応し、ブラウザ内で完結します。","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HowTo","name":"字幕を自動で改行する手順","totalTime":"PT1M","step":[
+{"@type":"HowToStep","position":1,"name":"字幕データを貼り付ける","text":"SRT・ASS・VTT、またはプレーンテキストの字幕データを入力欄に貼り付けます。"},
+{"@type":"HowToStep","position":2,"name":"文字数と行数を指定する","text":"1行の最大文字数（既定20字）と最大行数（既定2行）を設定します。"},
+{"@type":"HowToStep","position":3,"name":"結果をコピーして使う","text":"自動で改行された字幕をコピーまたはダウンロードして、動画編集ソフトに取り込みます。"}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"なぜ20字2行なのですか？","acceptedAnswer":{"@type":"Answer","text":"日本の動画字幕の慣習で、1行20字前後・2行までが読みやすいとされています。設定で変更できます。"}},
+{"@type":"Question","name":"アップロードはされますか？","acceptedAnswer":{"@type":"Answer","text":"いいえ。すべての処理はブラウザ内のJavaScriptで完結し、字幕データがサーバーに送信されることはありません。"}},
+{"@type":"Question","name":"ASS のスタイルは残りますか？","acceptedAnswer":{"@type":"Answer","text":"Script InfoとStylesセクションは元ファイルのまま保持し、Dialogue行のテキストだけを改行します。テキスト内の{\\pos}などのタグは除去されます。"}},
+{"@type":"Question","name":"音声認識ツールとの違いは？","acceptedAnswer":{"@type":"Answer","text":"音声認識ツールは文章を出力しますが、読みやすい位置への改行は手作業になります。このツールは改行・禁則・行数制限に特化しています。"}},
+{"@type":"Question","name":"改行君との違いは？","acceptedAnswer":{"@type":"Answer","text":"改行君はテキストを文節単位で改行するツールで、字幕ファイルの読み書きや行数の上限、表示時間の按分は行いません。SubWrap は SRT/ASS/VTT をそのまま読み込み、文字数と行数の上限に収まるよう分割し、増えた字幕の表示時間も字数比で振り分けます。"}},
+{"@type":"Question","name":"複数のファイルをまとめて処理できますか？","acceptedAnswer":{"@type":"Answer","text":"はい。SRT/ASS/VTT をまとめてドロップすると同じ設定で一括処理し、ZIPでまとめて保存できます。処理はすべてブラウザ内で行われます。"}},
+{"@type":"Question","name":"検査は何を見ていますか？","acceptedAnswer":{"@type":"Answer","text":"1秒あたり4文字を超える速さ、表示時間が0.8秒未満または7秒超、1行の文字数超過、行頭の禁則文字、直前と同じ字幕の重複を指摘します。目安の自動判定なので最終判断は目視で行ってください。"}},
+{"@type":"Question","name":"SRTをASSに変換できますか？","acceptedAnswer":{"@type":"Answer","text":"はい。出力形式でASSを選ぶと変換できます。逆方向も同じ操作です。入力がASSのときはScript InfoとStylesをそのまま引き継ぎます。"}},
+{"@type":"Question","name":"用語集（表記の統一）はどう使いますか？","acceptedAnswer":{"@type":"Answer","text":"置換前 => 置換後 を1行に1つ書きます。長い語から先に置換されるので、サーバーとサーバを同時に登録しても取り違えません。"}},
+{"@type":"Question","name":"料金はかかりますか？","acceptedAnswer":{"@type":"Answer","text":"無料です。登録も不要です。"}}]}
+</script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="dc2b2ce0-68f7-4610-8369-55fa0394c2ea" data-domains="telop.icu"></script>
+<style>
+  :root{--ink:#101828;--muted:#667085;--line:#E4E7EC;--blue:#2F6BFF;--soft:#F6F8FC;--warn:#B54708;--warnbg:#FFFAEB}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif;
+       color:var(--ink);background:#fff;line-height:1.75;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;text-decoration:none;color:var(--ink)}
+  .mark{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1}
+  h1{font-size:29px;letter-spacing:-.01em;margin:36px 0 8px;text-align:center}
+  .sub{text-align:center;color:var(--muted);font-size:14px;max-width:680px;margin:0 auto 22px}
+  .card{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+  textarea{width:100%;min-height:230px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;
+           border:1px solid var(--line);border-radius:10px;padding:11px;resize:vertical;background:#fff}
+  textarea[readonly]{background:var(--soft)}
+  input[type=number]{width:88px;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .row>*{margin:0}
+  button{font:inherit;border-radius:10px;border:1px solid var(--line);background:#fff;padding:9px 15px;cursor:pointer;color:var(--ink)}
+  button:hover{background:var(--soft)}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+  button.primary:hover{filter:brightness(1.06)}
+  .stats{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:20px}
+  .stats b{color:var(--ink)}
+  .warn{background:var(--warnbg);border:1px solid #F2D08A;color:#7A3606;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px;display:none}
+  .hint{font-size:12.5px;color:var(--muted)}
+  h2{font-size:16px;margin:30px 0 8px}
+  ol,ul{font-size:14px;line-height:1.9;color:#344054}
+  footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 0;font-size:12.5px;color:var(--muted)}
+  .pill{display:inline-block;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-right:6px}
+  .tablewrap{overflow-x:auto;margin:12px 0 4px}
+  .cmp{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+  .cmp th,.cmp td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  .cmp thead th{background:var(--soft);font-size:12.5px;color:#344054;font-weight:600;white-space:nowrap}
+  .cmp td:first-child{color:#344054;white-space:nowrap}
+  .cmp .own{background:#F5F8FF;font-weight:600}
+  .note{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+  .lead{font-size:14px;color:#344054;margin:0 0 2px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:22px 16px;text-align:center;
+        font-size:13.5px;color:var(--muted);background:var(--soft);transition:border-color .15s,background .15s,color .15s}
+  .drop.over{border-color:var(--blue);background:#EFF4FF;color:var(--ink)}
+  .drop p{margin:0}
+  .ok{color:#0E7C3A;font-weight:600}
+  .ng{color:#B42318;font-weight:600}
+  .cmp button{padding:5px 11px;font-size:12.5px;white-space:nowrap}
+  .optbox{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+  .optbox>summary{font-size:13px;color:#344054;cursor:pointer}
+  .optbox textarea{min-height:92px;margin-top:8px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .qalist{font-size:12.5px;color:#344054;margin:8px 0 0;padding-left:20px;max-height:220px;overflow:auto;line-height:1.7}
+  .qalist li{margin:1px 0}
+  #qaBox{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}
+  #qaBox>summary{font-size:13px;cursor:pointer;color:#344054}
+  .chk{display:flex;align-items:center;gap:7px;font-size:13px;color:#344054;margin:0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="/"><span class="mark">↵</span> SubWrap</a>
+  <a href="#tool" style="font-size:13px;color:var(--muted);text-decoration:none">ツールへ ↓</a>
+  <a href="#batch" style="font-size:13px;color:var(--muted);text-decoration:none;margin-left:16px">一括処理 ↓</a>
+</div></header>
+
+<main class="wrap">
+  <h1>字幕の自動改行ツール</h1>
+  <p class="sub">SRT / ASS / VTT を貼るだけで、読みやすい位置に自動で改行します。
+  日本語の禁則処理、<span class="pill">1行20字</span><span class="pill">2行まで</span><span class="pill">表記統一</span><span class="pill">形式変換</span><span class="pill">検査</span><span class="pill">無料・登録不要</span>。
+  処理はブラウザ内で完結し、字幕データは送信されません。</p>
+
+  <div class="card" id="tool">
+    <div class="grid2">
+      <div>
+        <label for="in">入力（字幕ファイルの中身を貼り付け）</label>
+        <textarea id="in" placeholder="1
+00:00:01,000 --> 00:00:04,000
+今日はいい天気ですね、散歩でも行きましょうか。
+
+2
+00:00:04,500 --> 00:00:08,000
+それはいい考えですね。"></textarea>
+      </div>
+      <div>
+        <label for="out">出力（整えた結果）</label>
+        <textarea id="out" readonly placeholder="ここに結果が表示されます"></textarea>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px">
+      <div><label for="maxChars">1行の最大文字数</label><input type="number" id="maxChars" value="20" min="6" max="60"></div>
+      <div><label for="maxLines">1字幕の最大行数</label><input type="number" id="maxLines" value="2" min="1" max="4"></div>
+      <div><label for="split">超えたとき</label>
+        <select id="split" style="font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px">
+          <option value="cue" selected>字幕を自動分割（時間も按分）</option>
+          <option value="keep">行数オーバーでも保持</option>
+        </select>
+      </div>
+      <div><label for="outFmt">出力形式</label>
+        <select id="outFmt" style="font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:9px">
+          <option value="auto" selected>入力と同じ</option>
+          <option value="srt">SRT に変換</option>
+          <option value="vtt">VTT に変換</option>
+          <option value="ass">ASS に変換</option>
+        </select>
+      </div>
+      <label class="chk"><input type="checkbox" id="keepSpeaker"> 話者ラベルを1行目に分離</label>
+    </div>
+
+    <details class="optbox">
+      <summary>表記の統一（用語集）</summary>
+      <p class="hint" style="margin:6px 0 0">1行に1つ、<code>置換前 =&gt; 置換後</code> の形式で書きます。行頭の <code>#</code> はコメント。長い語から先に置換されます。</p>
+      <textarea id="glossary" placeholder="サーバー => サーバ&#10;コンピューター => コンピュータ&#10;ヴ => v"></textarea>
+    </details>
+
+    <div class="row" style="margin-top:14px">
+      <button id="run" class="primary">改行する</button>
+      <button id="copy">コピー</button>
+      <button id="dl">ダウンロード</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div class="warn" id="warn"></div>
+    <details id="qaBox" style="display:none">
+      <summary>検査結果 <span id="qaCount" class="small"></span></summary>
+      <ul class="qalist" id="qaList"></ul>
+      <p class="hint" style="margin:8px 0 0">目安：1秒4文字以下・表示時間0.8〜7秒・行頭に句読点なし。すべて自動判定なので、最終判断は目視で。</p>
+    </details>
+  </div>
+
+  <h2 id="batch">複数ファイルをまとめて処理</h2>
+  <p class="lead">シリーズ全話ぶんの字幕など、複数ファイルを一度に整えられます。ファイルはブラウザ内で処理され、アップロードされません。上の「1行の最大文字数」「最大行数」「超えたとき」の設定がそのまま適用されます。</p>
+  <div class="card">
+    <input type="file" id="files" accept=".srt,.ass,.ssa,.vtt,.txt" multiple hidden>
+    <div class="drop" id="drop">
+      <p>ここに字幕ファイルをドラッグ＆ドロップ</p>
+      <p class="hint" style="margin-top:6px">または <button type="button" id="pick">ファイルを選択</button>（SRT / ASS / VTT / TXT・複数可）</p>
+    </div>
+    <div class="stats" id="batchSummary"></div>
+    <div class="tablewrap" id="batchWrap" style="display:none">
+      <table class="cmp" id="batchTable">
+        <thead><tr><th>ファイル</th><th>形式</th><th>字幕</th><th>自動分割</th><th>状態</th><th>保存</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="row" id="batchActions" style="display:none">
+      <button id="zipBtn" class="primary">すべて保存（ZIP）</button>
+      <button id="clearBtn">リストをクリア</button>
+    </div>
+  </div>
+
+  <h2>このツールがやること</h2>
+  <ol>
+    <li>字幕フォーマットを自動判別（SRT / ASS / VTT / プレーンテキスト）</li>
+    <li>句読点（、。！？）の位置を優先して分割し、行頭に句読点が来ないよう禁則処理</li>
+    <li>英語や数字の途中では改行しない（<code>2026年</code> のような数字＋単位も分割しない）</li>
+    <li>1行の文字数を超える字幕は、字数比で時間を按分して複数の字幕に分割</li>
+    <li>元のフォーマットのまま出力（Script Info / Styles は保持）</li>
+    <li><strong>形式変換</strong>：SRT → ASS、ASS → VTT など、出力形式を選んで変換</li>
+    <li><strong>表記の統一</strong>：用語集で「サーバー → サーバ」などを一括置換</li>
+    <li><strong>検査</strong>：1秒4文字を超える速さ、表示時間（0.8〜7秒）、行の長さ、行頭禁則、重複を指摘</li>
+    <li><strong>話者ラベル</strong>：「名前：本文」の名前を1行目に分離（本文の行数上限には数えない）</li>
+    <li>複数ファイルをまとめて処理し、ZIP で一括保存</li>
+  </ol>
+
+  <h2>こんな場面で使えます</h2>
+  <ul>
+    <li>AI で書き起こした YouTube 字幕の仕上げ（改行だけ手作業になっている）</li>
+    <li>Vrew / CapCut などで出力した SRT を、20字2行のルールに揃える</li>
+    <li>クライアント指定の文字数・行数に合わせたテロップ原稿の整形</li>
+    <li>字幕制作の納品前チェック（行頭に句読点が来ていないか）</li>
+  </ul>
+
+  <h2>改行君・字幕エディタとの違い</h2>
+  <p class="lead">同じ「自動改行」でも、向いている用途は違います。できること・できないことを並べると次のとおりです。</p>
+  <div class="tablewrap">
+    <table class="cmp">
+      <thead>
+        <tr><th>項目</th><th class="own">SubWrap</th><th>改行君（kaigyo-kun.com）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>入力</td><td>字幕ファイル（SRT / ASS / VTT）とテキスト</td><td>テキストの貼り付け</td></tr>
+        <tr><td>改行の決め方</td><td>句読点を優先＋禁則処理＋1行の文字数</td><td>文節分割（BudouX）</td></tr>
+        <tr><td>1行の文字数を指定</td><td>○</td><td>○</td></tr>
+        <tr><td>字幕の行数の上限を指定</td><td>○（1〜4行）</td><td>―</td></tr>
+        <tr><td>長すぎる字幕の分割と表示時間の按分</td><td>○（字数比で自動）</td><td>―</td></tr>
+        <tr><td>出力</td><td>入力と同じ形式（SRT / VTT / ASS）</td><td>テキスト</td></tr>
+        <tr><td>ASS のスタイル・余白を保持</td><td>○（Script Info / Styles はそのまま）</td><td>―</td></tr>
+        <tr><td>形式変換（SRT ↔ ASS ↔ VTT）</td><td>○</td><td>―</td></tr>
+        <tr><td>表記の統一（用語集）</td><td>○</td><td>―</td></tr>
+        <tr><td>検査（1秒4文字・表示時間・重複）</td><td>○</td><td>―</td></tr>
+        <tr><td>複数ファイルの一括処理（ZIP）</td><td>○</td><td>―</td></tr>
+        <tr><td>インストール</td><td>不要（ブラウザのみ）</td><td>不要（ブラウザのみ）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">※ 改行君の仕様は 2026年11月時点の公式ページの記載によります。「―」は公開ページに記載が見当たらない項目です。</p>
+
+  <p style="font-size:14px;color:#344054">Subtitle Edit や Aegisub のようなデスクトップの字幕エディタは、波形を見ながらの同期調整や、1行の最大文字数・最大行数の設定までできます。そのぶんインストールが必要で、覚えることも多い。SubWrap は「文章はもうできている。改行だけ整えたい」という場面を、ブラウザで数十秒で終わらせるためのツールです。映像を見ながらのタイミング調整が必要なときは、専用エディタのほうが向いています。</p>
+
+  <p style="font-size:14px;color:#344054">向いているのは、AI で書き起こした字幕の仕上げ、外注先から届いた SRT のルール統一、納品前の禁則チェック。<strong>「AI の初稿のあと」</strong>の工程を手作業から外すための道具です。</p>
+
+  <h2>出力フォーマットについて</h2>
+  <p style="font-size:14px;color:#344054">入力の形式を自動判別し、同じ形式で出力します。SRT は <code>00:00:01,000</code> 形式、VTT は <code>00:00:01.000</code> 形式、ASS は元のヘッダーを維持したまま Dialogue 行を書き換えます。行数を超える字幕は、字数比で表示時間を按分して自動分割します（タイミングの合計は変わりません）。</p>
+
+  <h2>よくある質問</h2>
+  <details><summary>なぜ20字2行なのですか？</summary><p>日本の動画字幕の慣習で、1行20字前後・2行までが読みやすいとされています。YouTube の字幕もこの範囲に収まると視認性が上がります。設定で変更できます。</p></details>
+  <details><summary>アップロードはされますか？</summary><p>いいえ。すべての処理はブラウザ内の JavaScript で完結します。ファイルの内容がサーバーに送られることはありません。</p></details>
+  <details><summary>ASS のスタイルは残りますか？</summary><p>Script Info と Styles セクションは元ファイルのまま保持し、Dialogue 行のテキストだけを改行します。ただし <code>{\pos(...)}</code> などのインラインタグは除去されるため、位置指定を使っている字幕では事前にご確認ください。</p></details>
+  <details><summary>音声認識ツールとの違いは？</summary><p>音声認識ツールは「文章」を出力しますが、読みやすい位置への改行は手作業になります。このツールは改行・禁則・行数制限に特化しているため、AI で書き起こしたあとの仕上げ工程に使えます。</p></details>
+  <details><summary>改行君との違いは？</summary><p>改行君はテキストを文節単位で改行するツールで、字幕ファイルの読み書きや行数の上限、表示時間の按分は行いません。SubWrap は SRT / ASS / VTT をそのまま読み込み、1行の文字数と行数の上限に収まるよう分割し、増えた字幕の表示時間も字数比で自動的に振り分けます。</p></details>
+  <details><summary>複数のファイルをまとめて処理できますか？</summary><p>はい。「複数ファイルをまとめて処理」に SRT / ASS / VTT をまとめてドロップすると、同じ設定で一括処理し、ZIP でまとめて保存できます。処理はすべてブラウザ内で行われます。</p></details>
+  <details><summary>検査は何を見ていますか？</summary><p>1秒あたり4文字を超える速さ、表示時間が0.8秒未満または7秒超、1行の文字数超過、行頭の禁則文字、直前と同じ字幕の重複を指摘します。あくまで目安の自動判定なので、最終的な判断は目視で行ってください。</p></details>
+  <details><summary>SRTをASSに変換できますか？</summary><p>はい。「出力形式」で ASS を選ぶと変換できます。逆方向（ASS → SRT / VTT）も同じ操作です。入力が ASS のときは Script Info と Styles をそのまま引き継ぎ、SRT から変換するときは既定のスタイルで出力します。</p></details>
+  <details><summary>用語集（表記の統一）はどう使いますか？</summary><p>「表記の統一（用語集）」を開き、<code>置換前 =&gt; 置換後</code> を1行に1つ書きます。たとえば <code>サーバー =&gt; サーバ</code>。長い語から先に置換されるので、<code>サーバー</code> と <code>サーバ</code> を同時に登録しても取り違えません。</p></details>
+  <details><summary>料金はかかりますか？</summary><p>無料です。登録も不要です。</p></details>
+
+  <footer>
+    <div style="margin-bottom:6px">SubWrap — 日本語字幕の改行・表記統一・変換・検査ツール</div>
+    <div>すべての処理はブラウザ内で完結します。字幕データはサーバーに送信されません。</div>
+    <div style="margin-top:6px">アクセス解析には Cookie を使用しない Umami を利用しています（字幕データは送信されません）。</div>
+  </footer>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+/* ---------------- 禁則処理の定義 ---------------- */
+// 行頭に来てはいけない文字（句読点・閉じ括弧・長音符など）
+const NG_HEAD = '、。，．！？!?）)」』】〕〉》］｝ー…‥ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ';
+// 行末に来てはいけない文字（開き括弧）
+const NG_TAIL = '（(「『【〔〈《［｛';
+
+const isWordChar = c => /[A-Za-z0-9０-９]/.test(c || '');
+const isDigit = c => /[0-9０-９]/.test(c || '');
+const isJa = c => /[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uFF66-\uFF9F]/.test(c || '');
+// 数字と和字（2026年 / 3つ / 1人）の間は切らない
+const isNumUnit = (a, b) => (isDigit(a) && isJa(b)) || (isJa(a) && isDigit(b));
+// この位置で改行してよいか（英単語・数字と単位の途中は不可）
+const canBreak = (a, b) => !(isWordChar(a) && isWordChar(b)) && !isNumUnit(a, b);
+
+/* ---------------- テキストを1字幕ぶんに整える ---------------- */
+function wrapCue(text, maxChars, kinsoku = true) {
+  const flat = text.replace(/\\N/gi, '').replace(/\r?\n/g, '').replace(/[ \t\u3000]+/g, ' ').trim();
+  if (!flat) return { lines: [], overflow: false };
+
+  // 句読点で区切り、記号は前の塊に付ける
+  const segs = [];
+  let cur = '';
+  for (const ch of flat) {
+    cur += ch;
+    if ('、。，．！？!?'.includes(ch)) { segs.push(cur); cur = ''; }
+  }
+  if (cur) segs.push(cur);
+
+  const lines = [];
+  let line = '';
+  const flush = () => { const t = line.replace(/\s+$/, ''); if (t) lines.push(t); line = ''; };
+
+  for (let seg of segs) {
+    // 1つの塊が1行に収まらない → 文字数で切り分け
+    while (seg.length > maxChars) {
+      let cut = maxChars - line.length;
+      if (cut <= 0) { flush(); cut = maxChars; }
+      let i = cut;
+      // 英単語・数字と単位（2026年 など）の途中で切らない
+      while (i > 0 && i < seg.length && !canBreak(seg[i - 1], seg[i])) i--;
+      if (i <= 0) i = cut;
+      let head = seg.slice(0, i);
+      let rest = seg.slice(i);
+      // 行末禁則：開き括弧で終わるなら1文字戻す
+      if (kinsoku && head && NG_TAIL.includes(head.slice(-1))) {
+        head = head.slice(0, -1);
+        rest = seg.slice(head.length);
+      }
+      line += head;
+      flush();
+      seg = rest;
+      if (!seg) break;
+    }
+    if (!seg) continue;
+    if (line.length + seg.length <= maxChars) {
+      line += seg;
+    } else {
+      // 行末と次の塊の先頭が不可分（数字と単位など）なら、行末側を次行へ送る
+      let moved = '';
+      while (line.length && seg.length + moved.length < maxChars &&
+             !canBreak(line.slice(-1), moved ? moved[0] : seg[0])) {
+        moved = line.slice(-1) + moved;
+        line = line.slice(0, -1);
+      }
+      if (moved) seg = moved + seg;
+      flush();
+      // 行頭禁則：句読点で始まるなら前の行にぶら下げる
+      if (kinsoku && lines.length && NG_HEAD.includes(seg[0]) && lines[lines.length - 1].length < maxChars) {
+        lines[lines.length - 1] += seg[0];
+        seg = seg.slice(1);
+      }
+      line = seg;
+    }
+  }
+  flush();
+
+  return { lines };
+}
+
+/* ---------------- タイムコード ---------------- */
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+function toMs(tc) {
+  const m = String(tc).trim().match(/(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})/);
+  if (m) return (+(m[1] || 0)) * 3600000 + (+m[2]) * 60000 + (+m[3]) * 1000 + (+m[4].padEnd(3, '0'));
+  const m2 = String(tc).trim().match(/^(\d{1,2})[.,](\d{1,3})$/);
+  return m2 ? (+m2[1]) * 1000 + (+m2[2].padEnd(3, '0')) : null;
+}
+const srtTime = ms => {
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000),
+        s = Math.floor(ms % 60000 / 1000), x = Math.round(ms % 1000);
+  return `${pad(h)}:${pad(m)}:${pad(s)},${pad(x, 3)}`;
+};
+const assTime = ms => {
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000),
+        s = Math.floor(ms % 60000 / 1000), cs = Math.round(ms % 1000 / 10);
+  return `${h}:${pad(m)}:${pad(s)}.${pad(cs)}`;
+};
+
+/* ---------------- フォーマット判定と解析 ---------------- */
+function detect(text) {
+  if (/^\s*\[Script Info\]/im.test(text) || /^\s*Dialogue:/im.test(text)) return 'ass';
+  if (/^WEBVTT/im.test(text)) return 'vtt';
+  // SRT/VTT 都有 "-->"，且时间码至少含 分:秒 或 时:分:秒
+  if (/-->/.test(text) && /\d{1,2}:\d{2}(:\d{2})?[.,]\d{1,3}/.test(text)) return 'srt';
+  return 'text';
+}
+
+function parseSrt(text) {
+  const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
+  const cues = [];
+  for (const b of blocks) {
+    const lines = b.split('\n').filter(l => l.trim() !== '');
+    if (lines.length < 2) continue;
+    const tIdx = lines.findIndex(l => l.includes('-->'));
+    if (tIdx < 0) continue;
+    const [a, b2] = lines[tIdx].split('-->').map(s => s.trim().split(/\s+/)[0]);
+    const start = toMs(a), end = toMs(b2);
+    if (start === null || end === null) continue;
+    cues.push({ id: cues.length + 1, start, end, text: lines.slice(tIdx + 1).join('\n'), raw: lines[tIdx] });
+  }
+  return cues;
+}
+
+function parseVtt(text) {
+  const body = text.replace(/\r/g, '').replace(/^WEBVTT.*?\n/i, '');
+  const blocks = body.split(/\n{2,}/);
+  const cues = [];
+  for (const b of blocks) {
+    const lines = b.split('\n').filter(l => l.trim() !== '');
+    const tIdx = lines.findIndex(l => l.includes('-->'));
+    if (tIdx < 0) continue;
+    const [a, b2] = lines[tIdx].split('-->').map(s => s.trim().split(/\s+/)[0]);
+    const start = toMs(a), end = toMs(b2);
+    if (start === null || end === null) continue;
+    cues.push({ id: cues.length + 1, start, end, text: lines.slice(tIdx + 1).join('\n') });
+  }
+  return cues;
+}
+
+function parseAss(text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  let inEvents = false, fields = null;
+  const cues = [];
+  const head = [];   // 原样保留 Script Info / Styles / Events 的 Format 行
+  for (const raw of lines) {
+    const l = raw.trim();
+    if (/^\[Events\]/i.test(l)) { inEvents = true; head.push(raw); continue; }
+    if (/^\[/.test(l)) { inEvents = false; head.push(raw); continue; }
+    if (!inEvents) { head.push(raw); continue; }
+    if (!inEvents) continue;
+    if (/^Format:/i.test(l)) {
+      fields = l.slice(7).split(',').map(s => s.trim().toLowerCase());
+      if (inEvents) head.push(raw);
+      continue;
+    }
+    if (!/^Dialogue:/i.test(l)) continue;
+    const body = l.slice(9).trim();
+    const nf = fields ? fields.length : 10;
+    const all = body.split(',');
+    let parts;
+    if (all.length >= nf) { parts = all.slice(0, nf - 1); parts.push(all.slice(nf - 1).join(',')); }
+    else { parts = all.slice(0, all.length - 1); parts.push(all[all.length - 1]); }
+    const idx = n => { const i = fields ? fields.indexOf(n) : -1; return i >= 0 ? i : ({ layer: 0, start: 1, end: 2, style: 3, name: 4, marginl: 5, marginr: 6, marginv: 7, effect: 8, text: 9 })[n]; };
+    const start = toMs(parts[idx('start')] || ''), end = toMs(parts[idx('end')] || '');
+    if (start === null || end === null) continue;
+    const rawText = (parts[idx('text')] || '').replace(/\{[^}]*\}/g, ''); // スタイルタグ除去
+    const num = n => String(parts[idx(n)] ?? '').trim() || '0';
+    cues.push({
+      start, end, text: rawText.replace(/\\N/gi, '\n'),
+      style: (parts[idx('style')] || '').trim() || 'Default', name: (parts[idx('name')] || '').trim(),
+      effect: parts[idx('effect')] || '',
+      layer: num('layer'), marginl: num('marginl'), marginr: num('marginr'), marginv: num('marginv'),
+    });
+  }
+  return { cues, head: head.join('\n') };
+}
+
+/* ---------------- 出力 ---------------- */
+function buildSrt(cues) {
+  return cues.map((c, i) =>
+    `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.lines.join('\n')}`).join('\n\n') + '\n';
+}
+function buildVtt(cues) {
+  return 'WEBVTT\n\n' + cues.map((c, i) =>
+    `${i + 1}\n${srtTime(c.start).replace(',', '.')} --> ${srtTime(c.end).replace(',', '.')}\n${c.lines.join('\n')}`).join('\n\n') + '\n';
+}
+function buildAss(cues, originalHead) {
+  // Layer / MarginL / MarginR / MarginV は元の値を引き継ぐ（縦位置が変わらないように）
+  const row = c => `Dialogue: ${c.layer ?? '0'},${assTime(c.start)},${assTime(c.end)},` +
+    `${c.style || 'Default'},${c.name || ''},${c.marginl ?? '0'},${c.marginr ?? '0'},${c.marginv ?? '0'},` +
+    `${c.effect || ''},${c.lines.join('\\N')}`;
+  if (originalHead && /\[Events\]/i.test(originalHead)) {
+    return originalHead + '\n' + cues.map(row).join('\n') + '\n';
+  }
+  const head = `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize
+Style: Default,Arial,48
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`;
+  const rows = cues.map(row);
+  return head + '\n' + rows.join('\n') + '\n';
+}
+
+/* ---------------- 設定の読み取り ---------------- */
+const clampChars = v => Math.max(6, Math.min(60, Number(v) || 20));
+const clampLines = v => Math.max(1, Math.min(4, Number(v) || 2));
+
+function readOptions() {
+  return {
+    maxChars: clampChars($('maxChars').value),
+    maxLines: clampLines($('maxLines').value),
+    mode: $('split').value,
+    outFmt: $('outFmt').value,
+    keepSpeaker: $('keepSpeaker').checked,
+    glossary: parseGlossary($('glossary').value),
+  };
+}
+
+/* ---------------- 用語集（表記の統一） ---------------- */
+function parseGlossary(text) {
+  const rules = [];
+  for (const raw of (text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = line.match(/^(.*?)\s*(?:=>|→|\t)\s*(.*)$/);
+    if (!m) continue;
+    const from = m[1].trim();
+    if (!from) continue;
+    rules.push([from, m[2].trim()]);
+  }
+  rules.sort((a, b) => b[0].length - a[0].length); // 長い語を先に置換
+  return rules;
+}
+
+function applyGlossary(text, rules) {
+  if (!rules.length) return text;
+  let out = text;
+  for (const [from, to] of rules) out = out.split(from).join(to);
+  return out;
+}
+
+/* ---------------- 話者ラベル ---------------- */
+// 「太郎：本文」→ 太郎 / 本文（ラベルは1行目に分離し、本文の行数上限には数えない）
+const SPK_RE = /^\s*([^\s:：]{1,12})\s*[:：]\s*/;
+function splitSpeaker(text, keep) {
+  if (!keep) return { speaker: '', body: text };
+  const m = text.match(SPK_RE);
+  if (!m) return { speaker: '', body: text };
+  // 「01:00 に会議」のような時刻・数字だけの行頭は話者名とみなさない
+  if (/^[\d\s]+$/.test(m[1])) return { speaker: '', body: text };
+  const body = text.slice(m[0].length);
+  return body ? { speaker: m[1], body } : { speaker: '', body: text };
+}
+
+/* ---------------- 検査（規範チェック） ---------------- */
+const QA = { cps: 4, minDur: 0.8, maxDur: 7 };
+
+function qaCheck(cues, maxChars) {
+  const issues = [];
+  let prev = null;
+  cues.forEach((c, i) => {
+    // 話者ラベル行は文字数に数えない（読み上げ時間は本文だけ）
+    const text = c.lines.slice(c.speaker ? 1 : 0).join('');
+    const dur = (c.end - c.start) / 1000;
+    const cps = text.length / Math.max(dur, 0.001);
+    const no = i + 1;
+    if (dur + 1e-9 < QA.minDur) issues.push({ no, type: '表示時間が短い', msg: `${dur.toFixed(2)}秒` });
+    if (dur > QA.maxDur) issues.push({ no, type: '表示時間が長い', msg: `${dur.toFixed(2)}秒` });
+    if (cps > QA.cps) issues.push({ no, type: '速い', msg: `${cps.toFixed(1)}文字/秒` });
+    for (const l of c.lines) {
+      if (l.length > maxChars) issues.push({ no, type: '行が長い', msg: `${l.length}文字` });
+      if (NG_HEAD.includes(l[0])) issues.push({ no, type: '行頭禁則', msg: `「${l[0]}」` });
+    }
+    if (prev !== null && text === prev) issues.push({ no, type: '重複', msg: '直前の字幕と同じ' });
+    prev = text;
+  });
+  return issues;
+}
+
+/* ---------------- 主処理（単体・一括で共通） ---------------- */
+function processText(src, o = {}) {
+  const maxChars = o.maxChars ?? 20;
+  const maxLines = o.maxLines ?? 2;
+  const mode = o.mode ?? 'cue';
+  const outFmt = o.outFmt ?? 'auto';
+  const keepSpeaker = !!o.keepSpeaker;
+  const glossary = o.glossary || [];
+  const fmt = detect(src);
+
+  if (fmt === 'text') {
+    const outLines = [];
+    let over = 0, rows = 0, maxLen = 0;
+    for (const raw of src.split(/\r?\n/)) {
+      if (!raw.trim()) { outLines.push(''); continue; }
+      rows++;
+      const { speaker, body } = splitSpeaker(applyGlossary(raw, glossary), keepSpeaker);
+      const w = wrapCue(body, maxChars);
+      if (w.lines.length > maxLines) over++;
+      if (speaker) outLines.push(speaker);
+      for (const l of w.lines) maxLen = Math.max(maxLen, l.length);
+      outLines.push(...w.lines);
+    }
+    return {
+      fmt, outFmt: 'text', out: outLines.join('\n'), parsed: rows > 0,
+      cueIn: rows, cueOut: outLines.filter(Boolean).length, splitCount: 0, overCount: over, maxLen,
+      issues: [],
+      warning: over ? `${over} 行が ${maxLines} 行を超えています（プレーンテキストでは行数を制限しません）。` : '',
+    };
+  }
+
+  let cues, assHead = '';
+  if (fmt === 'ass') { const p = parseAss(src); cues = p.cues; assHead = p.head; }
+  else if (fmt === 'vtt') cues = parseVtt(src);
+  else cues = parseSrt(src);
+
+  if (!cues.length) {
+    return { fmt, outFmt: fmt, out: '', parsed: false, cueIn: 0, cueOut: 0, splitCount: 0, overCount: 0, maxLen: 0, issues: [], warning: '' };
+  }
+
+  const result = [];
+  let overCount = 0, splitCount = 0, maxLen = 0;
+
+  for (const c of cues) {
+    const { speaker, body } = splitSpeaker(applyGlossary(c.text, glossary), keepSpeaker);
+    const w = wrapCue(body, maxChars);
+    for (const l of w.lines) maxLen = Math.max(maxLen, l.length);
+
+    if (w.lines.length <= maxLines) { result.push({ ...c, speaker, lines: w.lines }); continue; }
+
+    overCount++;
+    if (mode === 'keep') {
+      // 行数オーバーを許容：末尾をまとめる
+      const kept = w.lines.slice(0, maxLines - 1);
+      kept.push(w.lines.slice(maxLines - 1).join(''));
+      result.push({ ...c, speaker, lines: kept });
+    } else {
+      // 自動分割：maxLines 行ずつ1字幕にまとめ、時間を字数比で按分
+      splitCount++;
+      const groups = [];
+      for (let i = 0; i < w.lines.length; i += maxLines) groups.push(w.lines.slice(i, i + maxLines));
+      const total = groups.reduce((a, g) => a + g.join('').length, 0) || 1;
+      const dur = c.end - c.start;
+      let t = c.start;
+      groups.forEach((g, i) => {
+        const len = g.join('').length;
+        const end = i === groups.length - 1 ? c.end : t + Math.max(20, Math.round(dur * len / total));
+        result.push({ ...c, speaker, lines: g, start: t, end: Math.min(end, c.end) });
+        t = end;
+      });
+    }
+  }
+
+  // 話者ラベルは1行目に足す（本文の行数上限とは別扱い）
+  const rendered = result.map(c => ({ ...c, lines: c.speaker ? [c.speaker, ...c.lines] : c.lines }));
+
+  const target = outFmt === 'auto' ? fmt : outFmt;
+  const build = list => {
+    if (target === 'srt') return buildSrt(list);
+    if (target === 'vtt') return buildVtt(list);
+    return buildAss(list, fmt === 'ass' ? assHead : '');
+  };
+
+  const warn = [];
+  if (overCount && mode !== 'cue') warn.push(`${overCount} 本が ${maxLines} 行に収まらず、末尾をまとめました。`);
+  if (overCount && mode === 'cue') warn.push(`${overCount} 本が長すぎたため、字幕を自動分割しました。タイミングは字数比で按分しています。`);
+
+  return {
+    fmt, outFmt: target, out: build(rendered), parsed: true,
+    cueIn: cues.length, cueOut: rendered.length, splitCount, overCount, maxLen,
+    issues: qaCheck(rendered, maxChars),
+    warning: warn.join(' '),
+  };
+}
+
+function renderQA(issues) {
+  const box = $('qaBox'), list = $('qaList');
+  list.textContent = '';
+  if (!issues || !issues.length) { box.style.display = 'none'; $('qaCount').textContent = ''; return; }
+  box.style.display = 'block';
+  const shown = issues.slice(0, 60);
+  for (const it of shown) {
+    const li = document.createElement('li');
+    li.textContent = `#${it.no} ${it.type}（${it.msg}）`;
+    list.appendChild(li);
+  }
+  if (issues.length > shown.length) {
+    const li = document.createElement('li');
+    li.textContent = `…ほか ${issues.length - shown.length} 件`;
+    list.appendChild(li);
+  }
+  $('qaCount').textContent = `${issues.length} 件`;
+}
+
+function run() {
+  const src = $('in').value;
+  if (!src.trim()) {
+    $('out').value = ''; $('stats').textContent = ''; $('warn').style.display = 'none'; renderQA([]); return;
+  }
+
+  const r = processText(src, readOptions());
+  window.__lastFmt = r.outFmt;
+
+  if (!r.parsed) {
+    $('out').value = '';
+    $('stats').textContent = '字幕として解析できませんでした。SRT / ASS / VTT の形式か確認してください。';
+    $('warn').style.display = 'none';
+    renderQA([]);
+    return;
+  }
+
+  $('out').value = r.out;
+  const conv = r.outFmt !== r.fmt && r.outFmt !== 'text' ? `${r.fmt.toUpperCase()} → <b>${r.outFmt.toUpperCase()}</b>` : `<b>${(r.fmt === 'text' ? 'プレーンテキスト' : r.fmt.toUpperCase())}</b>`;
+  $('stats').innerHTML = r.fmt === 'text'
+    ? `プレーンテキスト · <b>${r.cueIn}</b> 行を処理`
+    : `形式: ${conv} · 字幕 <b>${r.cueOut}</b> 本（元 ${r.cueIn} 本` +
+      (r.splitCount ? `、<b>${r.splitCount}</b> 本を自動分割` : '') +
+      `）· 最長行 <b>${r.maxLen}</b> 字` +
+      (r.issues.length ? ` · <b>${r.issues.length}</b> 件の指摘` : ' · 指摘なし');
+  $('warn').style.display = r.warning ? 'block' : 'none';
+  $('warn').textContent = r.warning;
+  renderQA(r.issues);
+}
+
+/* ---------------- ダウンロード（単体・一括で共通） ---------------- */
+const EXT = { srt: 'srt', vtt: 'vtt', ass: 'ass', text: 'txt' };
+const MIME = { srt: 'text/plain;charset=utf-8', vtt: 'text/vtt;charset=utf-8', ass: 'text/plain;charset=utf-8', text: 'text/plain;charset=utf-8' };
+
+function saveText(name, text) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+const wrappedName = (name, fmt) => name.replace(/\.[^./\\]+$/, '') + '_wrapped.' + (EXT[fmt] || 'txt');
+
+/* ---------------- 一括処理（複数ファイル） ---------------- */
+let batch = [];
+
+function renderBatch() {
+  const ok = batch.filter(b => b.ok);
+  const bad = batch.length - ok.length;
+  const cuesIn = ok.reduce((a, b) => a + b.r.cueIn, 0);
+  const cuesOut = ok.reduce((a, b) => a + b.r.cueOut, 0);
+  const flagged = ok.reduce((a, b) => a + (b.r.issues.length ? 1 : 0), 0);
+  const issueTotal = ok.reduce((a, b) => a + b.r.issues.length, 0);
+
+  $('batchSummary').innerHTML = batch.length
+    ? `<b>${batch.length}</b> ファイル · 字幕 <b>${cuesIn}</b> → <b>${cuesOut}</b> 本` +
+      (issueTotal ? ` · 検査 <b>${issueTotal}</b> 件（${flagged} ファイル）` : ' · 検査 指摘なし') +
+      (bad ? ` · <span class="ng">${bad}</span> ファイル失敗` : '')
+    : '';
+
+  const tbody = $('batchTable').querySelector('tbody');
+  tbody.textContent = '';
+  batch.forEach((b, i) => {
+    const tr = document.createElement('tr');
+    const cells = [
+      b.name,
+      b.ok ? (b.r.outFmt !== b.r.fmt ? `${b.r.fmt.toUpperCase()}→${b.r.outFmt.toUpperCase()}` : b.r.fmt.toUpperCase()) : '—',
+      b.ok ? `${b.r.cueIn} → ${b.r.cueOut}` : '—',
+      b.ok ? (b.r.splitCount ? `${b.r.splitCount} 本` : 'なし') : '—',
+      b.ok ? (b.r.issues.length ? `要確認 ${b.r.issues.length}` : 'OK') : (b.err || '失敗'),
+    ];
+    cells.forEach((txt, ci) => {
+      const td = document.createElement('td');
+      td.textContent = txt;
+      if (ci === 0) td.style.wordBreak = 'break-all';
+      if (ci === 4) { td.className = b.ok ? (b.r.issues.length ? '' : 'ok') : 'ng'; }
+      tr.appendChild(td);
+    });
+    const td = document.createElement('td');
+    if (b.ok) {
+      const btn = document.createElement('button');
+      btn.textContent = '保存';
+      btn.onclick = () => saveText(wrappedName(b.name, b.r.outFmt), b.r.out);
+      td.appendChild(btn);
+    } else {
+      td.textContent = '—';
+    }
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+
+  const show = batch.length > 0;
+  $('batchWrap').style.display = show ? 'block' : 'none';
+  $('batchActions').style.display = show ? 'flex' : 'none';
+  $('zipBtn').disabled = !ok.length;
+}
+
+async function handleFiles(list) {
+  const files = [...list];
+  if (!files.length) return;
+  const o = readOptions();
+
+  batch = [];
+  $('batchSummary').textContent = `${files.length} ファイルを処理しています…`;
+  $('batchWrap').style.display = 'block';
+
+  for (const f of files) {
+    let text = '';
+    try { text = await f.text(); }
+    catch { batch.push({ name: f.name, ok: false, err: '読み込み失敗' }); continue; }
+    text = text.replace(/^\uFEFF/, '');
+    if (!text.trim()) { batch.push({ name: f.name, ok: false, err: '空ファイル' }); continue; }
+    const r = processText(text, o);
+    if (!r.parsed) { batch.push({ name: f.name, ok: false, err: '解析できません' }); continue; }
+    batch.push({ name: f.name, ok: true, r });
+  }
+  renderBatch();
+  if (batch.some(b => b.ok)) $('batchWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function downloadZip() {
+  const ok = batch.filter(b => b.ok);
+  if (!ok.length) return;
+  const seen = new Map();
+  const entries = ok.map(b => {
+    let name = wrappedName(b.name, b.r.outFmt);
+    const n = (seen.get(name) || 0) + 1;
+    seen.set(name, n);
+    if (n > 1) name = name.replace(/(\.[^.]+)$/, `_${n}$1`);
+    return { name, text: b.r.out };
+  });
+  const zip = buildZip(entries);
+  const blob = new Blob([zip], { type: 'application/zip' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'subwrap_wrapped.zip';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------------- ZIP（無圧縮・外部ライブラリなし） ---------------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZip(entries) {
+  const enc = new TextEncoder();
+  const d = new Date();
+  const time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() / 2) | 0);
+  const date = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+
+  const u16 = v => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v & 0xFFFF, true); return b; };
+  const u32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b; };
+
+  const parts = [];
+  const central = [];
+  let offset = 0;
+
+  for (const e of entries) {
+    const name = enc.encode(e.name);
+    const data = enc.encode(e.text);
+    const crc = crc32(data);
+    // 汎用フラグ bit11 = ファイル名は UTF-8
+    const local = [u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(time), u16(date),
+                   u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), name, data];
+    local.forEach(p => parts.push(p));
+    central.push([u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(time), u16(date),
+                  u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0),
+                  u16(0), u16(0), u32(0), u32(offset), name]);
+    offset += local.reduce((a, p) => a + p.length, 0);
+  }
+
+  const cdStart = offset;
+  let cdSize = 0;
+  for (const c of central) { c.forEach(p => parts.push(p)); cdSize += c.reduce((a, p) => a + p.length, 0); }
+
+  parts.push(u32(0x06054b50), u16(0), u16(0), u16(entries.length), u16(entries.length), u32(cdSize), u32(cdStart), u16(0));
+
+  const total = parts.reduce((a, p) => a + p.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/* ---------------- イベント ---------------- */
+$('run').onclick = run;
+$('in').addEventListener('input', () => { clearTimeout(window.__t); window.__t = setTimeout(run, 400); });
+$('maxChars').addEventListener('input', run);
+$('maxLines').addEventListener('input', run);
+$('split').addEventListener('change', run);
+$('outFmt').addEventListener('change', run);
+$('keepSpeaker').addEventListener('change', run);
+$('glossary').addEventListener('input', () => { clearTimeout(window.__g); window.__g = setTimeout(run, 400); });
+
+const drop = $('drop'), fileInput = $('files');
+$('pick').onclick = () => fileInput.click();
+fileInput.addEventListener('change', () => { handleFiles(fileInput.files); fileInput.value = ''; });
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'dragend'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
+});
+$('zipBtn').onclick = downloadZip;
+$('clearBtn').onclick = () => { batch = []; renderBatch(); $('batchSummary').textContent = ''; };
+
+$('copy').onclick = async () => {
+  const btn = $('copy');
+  try {
+    await navigator.clipboard.writeText($('out').value);
+    btn.textContent = 'コピーしました';
+  } catch { btn.textContent = 'コピー失敗'; }
+  setTimeout(() => btn.textContent = 'コピー', 1400);
+};
+
+$('dl').onclick = () => {
+  const val = $('out').value;
+  if (!val) return;
+  saveText(`wrapped.${EXT[window.__lastFmt] || 'txt'}`, val);
+};
+
+// 起動時に例を入れておく（空のままでも動く）
+run();
+</script>
+</body>
+</html>

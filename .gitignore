@@ -1,0 +1,16 @@
+# deployment / local artifacts (not part of the source)
+_stage/
+_stage-subwrap/
+.edgeone/
+.vscode/
+tools/
+
+# internal notes & drafts (kept local on purpose)
+HANDOFF-*.md
+zenn/
+
+# test output
+test/out.zip
+test/unzip/
+node_modules/
+*.log
