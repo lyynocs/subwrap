@@ -1,6 +1,7 @@
 # deployment / local artifacts (not part of the source)
 _stage/
 _stage-subwrap/
+_deploy-toolsite/
 .edgeone/
 .vscode/
 tools/
