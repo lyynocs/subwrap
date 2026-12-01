@@ -471,6 +471,13 @@ console.log('\n[19] wrapCue: whitespace, \\N, exact width, kinsoku tail');
   const num = api.wrapCue('あ'.repeat(10) + '2026年', 14);
   eq(num.lines, ['あ'.repeat(9), 'あ2026年'], 'hard cut moves back so 6 and 年 stay together');
   eq(num.lines.join(''), 'あ'.repeat(10) + '2026年', 'no characters lost around the unit');
+
+  const hardPunct = api.wrapCue('あ'.repeat(20) + '…', 20);
+  eq(hardPunct.lines, ['あ'.repeat(19), 'あ…'], 'hard cut backs off before a leading ellipsis');
+  const smallKana = api.wrapCue('あ'.repeat(19) + 'ティー', 20);
+  eq(smallKana.lines, ['あ'.repeat(19), 'ティー'], 'hard cut backs off before a small kana');
+  const headQ = api.wrapCue('あ'.repeat(20) + '？', 20);
+  eq(headQ.lines, ['あ'.repeat(19), 'あ？'], 'hard cut backs off before a leading question mark');
 }
 
 console.log('\n[20] cue splitting: apportioned time, contiguous, totals preserved');
@@ -690,6 +697,35 @@ console.log('\n[29] copy / download buttons');
   createdEls.length = 0;
   els.get('dl').onclick();
   eq(createdEls.length, 0, 'no download for empty output');
+}
+
+console.log('\n[30] wrapCue: pathological inputs terminate, keep every character, respect width');
+{
+  // These used to hang or overflow before the progress guarantee was added:
+  // a lone opening bracket at the cut was removed by the line-end rule, leaving
+  // an empty head -> the segment never shrank -> infinite loop.
+  const nasty = [
+    ['（あ' + '…'.repeat(20), 6, 'open bracket + long ellipsis run'],
+    ['「i' + 'あ'.repeat(30), 8, 'open bracket exactly at a 1-char budget'],
+    ['あ'.repeat(5) + '（' + '…'.repeat(20), 6, 'near-full line then bracket'],
+    ['…'.repeat(40), 10, 'only line-head-forbidden characters'],
+    ['「'.repeat(30), 6, 'only opening brackets'],
+    ['あ（'.repeat(30), 7, 'alternating text and brackets'],
+  ];
+  for (const [src, mc, label] of nasty) {
+    const t0 = Date.now();
+    const { lines } = api.wrapCue(src, mc);
+    const ms = Date.now() - t0;
+    ok(ms < 100, `terminates quickly: ${label}`, `${ms}ms`);
+    eq(lines.join(''), src.replace(/\\N/gi, '').replace(/\r?\n/g, '').replace(/[ \t\u3000]+/g, ' ').trim(),
+       `no characters lost: ${label}`);
+    ok(lines.every((l) => l.length <= mc), `no line over ${mc} chars: ${label}`,
+       lines.map((l) => l.length).join(','));
+  }
+
+  // post-pass: a line-head forbidden char is pulled up when the previous line has room
+  const tail = api.wrapCue('あ'.repeat(9) + '。' + 'い', 10);
+  eq(tail.lines, ['あ'.repeat(9) + '。', 'い'], 'dangling punctuation stays on the first line');
 }
 
 console.log(`\n${'-'.repeat(52)}`);

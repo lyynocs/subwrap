@@ -313,16 +313,27 @@ function wrapCue(text, maxChars, kinsoku = true) {
       let cut = maxChars - line.length;
       if (cut <= 0) { flush(); cut = maxChars; }
       let i = cut;
-      // 英単語・数字と単位（2026年 など）の途中で切らない
-      while (i > 0 && i < seg.length && !canBreak(seg[i - 1], seg[i])) i--;
+      // 英単語・数字と単位（2026年 など）の途中、および行頭禁則になる位置では切らない
+      while (i > 0 && i < seg.length &&
+             (!canBreak(seg[i - 1], seg[i]) || NG_HEAD.includes(seg[i]))) i--;
       if (i <= 0) i = cut;
       let head = seg.slice(0, i);
-      let rest = seg.slice(i);
-      // 行末禁則：開き括弧で終わるなら1文字戻す
+      // 行末禁則：開き括弧で終わるなら1文字戻す。
+      // 戻すと空行になる（head が括弧1文字）ときは、予算が2文字以上なら1文字伸ばす。
+      // 予算が1文字しかないときは、その行を確定して次の行頭で切る（括弧だけの行を作らない）。
       if (kinsoku && head && NG_TAIL.includes(head.slice(-1))) {
-        head = head.slice(0, -1);
-        rest = seg.slice(head.length);
+        if (head.length > 1) {
+          head = head.slice(0, -1);
+        } else if (cut >= 2) {
+          head = seg.slice(0, 2);
+        } else if (maxChars >= 2) {
+          flush();
+          continue;
+        }
       }
+      // 前進保証：どの経路でも最低1文字は消費する
+      if (!head.length) head = seg.slice(0, 1);
+      const rest = seg.slice(head.length);
       line += head;
       flush();
       seg = rest;
@@ -350,6 +361,17 @@ function wrapCue(text, maxChars, kinsoku = true) {
     }
   }
   flush();
+
+  // 後処理：行頭に禁則文字が残っていて、かつ前行に空きがあるなら前行へ送る。
+  // 硬切りやぶら下げで取りこぼした分をここで回収する（文字は移動するだけで失わない）。
+  if (kinsoku) {
+    for (let k = 1; k < lines.length; k++) {
+      while (lines[k].length > 1 && NG_HEAD.includes(lines[k][0]) && lines[k - 1].length < maxChars) {
+        lines[k - 1] += lines[k][0];
+        lines[k] = lines[k].slice(1);
+      }
+    }
+  }
 
   return { lines };
 }
