@@ -46,7 +46,21 @@ function mkEl(id) {
 }
 for (const id of ['in', 'out', 'maxChars', 'maxLines', 'split', 'run', 'copy', 'dl', 'stats', 'warn',
                   'drop', 'files', 'pick', 'batchSummary', 'batchWrap', 'batchTable', 'batchActions',
-                  'zipBtn', 'clearBtn', 'outFmt', 'keepSpeaker', 'glossary', 'qaBox', 'qaCount', 'qaList']) mkEl(id);
+                  'zipBtn', 'clearBtn', 'outFmt', 'keepSpeaker', 'glossary', 'qaBox', 'qaCount', 'qaList']) {
+  const el = mkEl(id);
+  // In a real DOM textContent and innerHTML are two views of the same children,
+  // so tests must not be able to read a stale value from the other one.
+  let text = '';
+  let html = '';
+  Object.defineProperty(el, 'textContent', {
+    get: () => text,
+    set: (v) => { text = String(v); html = String(v); el.children.length = 0; },
+  });
+  Object.defineProperty(el, 'innerHTML', {
+    get: () => html,
+    set: (v) => { html = String(v); text = String(v); el.children.length = 0; },
+  });
+}
 els.get('maxChars').value = '20';
 els.get('maxLines').value = '2';
 els.get('split').value = 'cue';
@@ -751,6 +765,89 @@ console.log('\n[30] wrapCue: pathological inputs terminate, keep every character
   // post-pass: a line-head forbidden char is pulled up when the previous line has room
   const tail = api.wrapCue('あ'.repeat(9) + '。' + 'い', 10);
   eq(tail.lines, ['あ'.repeat(9) + '。', 'い'], 'dangling punctuation stays on the first line');
+}
+
+console.log('\n[31] wrapCue rare branches + error paths (push-out, dangling, no-parse, QA overflow, drop)');
+{
+  const width = (src, mc, label) => {
+    const { lines } = api.wrapCue(src, mc);
+    eq(lines.join(''), src.replace(/\\N/gi, '').replace(/\r?\n/g, '').replace(/[ \t\u3000]+/g, ' ').trim(),
+       `contents preserved: ${label}`);
+    ok(lines.every((l) => l.length <= mc), `every line <= ${mc}: ${label}`,
+       lines.map((l) => l.length).join(','));
+    return lines;
+  };
+
+  // cut <= 0: the current line is already full and the next chunk starts with a
+  // forbidden head character -> characters are pushed down until the head is legal
+  const pushOut = width('あ（あ、' + '…'.repeat(10), 4, 'full line push-out');
+  eq(pushOut[0], 'あ', 'push-out empties the bracket off the line end');
+  width('あ（あ、' + '…'.repeat(10), 6, 'full line push-out, wider');
+
+  // i <= 0 with a non-empty line: dangling / push-out before cutting again
+  eq(pushOut[1], '（あ、…', 'the chunk restarts on the next line after the bracket moved down');
+
+  // bracket at a 1-char head inside a run of digits: widened to 2 chars, never alone
+  const bracketRun = width('「' + '1'.repeat(13), 6, 'bracket before digit run');
+  eq(bracketRun[0], '「1', 'a lone opening bracket takes one more character');
+
+  // multiple opening brackets at the line end: strip them all, not just one
+  const multiBracket = width('あ（（ああああ', 3, 'two opening brackets at line end');
+  ok(!multiBracket.some((l) => l.endsWith('（')), 'no line ends with an opening bracket',
+     JSON.stringify(multiBracket));
+
+  // fill path: previous line is full, next chunk starts with a forbidden char
+  const dangling = width('ああああ、' + '…あ', 6, 'dangling in the fill path');
+  eq(dangling[0], 'ああああ、…', 'the forbidden character dangles onto the previous line');
+
+  // fill path with a bracket before the dangling run
+  const bracketDangling = width('あああ（あ、' + '…ああ', 6, 'bracket push-out in the fill path');
+  eq(bracketDangling[0], 'あああ', 'the bracket is pushed off the line end');
+
+  // no safe cut at all after a partly filled line: nothing dangles, the line is
+  // closed and the same chunk is retried on the next line
+  const digitRun = width('あ。' + '1'.repeat(10), 6, 'digit run after a filled line');
+  eq(digitRun[0], 'あ。', 'the partly filled line is closed as-is');
+
+  // the file picker button just forwards to the hidden <input type=file>
+  let pickerClicked = false;
+  els.get('files').click = () => { pickerClicked = true; };
+  els.get('pick').onclick();
+  ok(pickerClicked, 'the pick button opens the file input');
+
+  // six-second fragments without a colon (SRT/VTT tolerate them)
+  eq(api.toMs('01,500'), 1500, 'compact MM,SSS timecode');
+
+  // ASS with fewer fields than its Format line declares
+  const shortAss = [
+    '[Script Info]', 'ScriptType: v4.00+', '', '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    'Dialogue: 0,0:00:01.00,0:00:03.00,Default,太郎',
+  ].join('\n');
+  const shortCues = api.parseAss(shortAss).cues;
+  eq(shortCues.length, 1, 'short ASS dialogue still parses');
+  eq(shortCues[0].name, '太郎', 'fields before the missing ones are kept');
+
+  // run(): detected as a subtitle but nothing parses
+  const bad = runThrough(' --> 00:00:02,000');
+  ok(/解析できませんでした/.test(bad.stats), 'run() reports an unparsable subtitle file', bad.stats);
+  eq(bad.qaVisible, 'none', 'no QA box for an unparsable file');
+
+  // renderQA: more than 60 issues collapse into an ellipsis row
+  const many = Array.from({ length: 80 }, (_, i) =>
+    `${i + 1}\n00:00:${String(i).padStart(2, '0')},000 --> 00:00:${String(i).padStart(2, '0')},500\n${'あ'.repeat(30)}`).join('\n\n');
+  runThrough(many);
+  eq(els.get('qaList').children.length, 61, 'QA list caps at 60 rows plus the ellipsis row');
+  ok(/件/.test(els.get('qaCount').textContent), 'QA count is shown', els.get('qaCount').textContent);
+
+  // drag & drop path
+  const dropFn = els.get('drop').listeners.drop[0];
+  let prevented = false;
+  dropFn({ preventDefault: () => { prevented = true; },
+           dataTransfer: { files: [{ name: 'dropped.srt', text: async () => '1\n00:00:01,000 --> 00:00:02,000\nテスト。' }] } });
+  ok(prevented, 'drop handler prevents the browser default');
+  await new Promise((r) => setImmediate(r));   // handleFiles is async
+  ok(api.getBatch().length >= 1, 'dropped file enters the batch', String(api.getBatch().length));
 }
 
 console.log(`\n${'-'.repeat(52)}`);

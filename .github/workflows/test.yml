@@ -27,3 +27,7 @@ jobs:
       # JSON-LD, FAQ consistency, markup balance, domain consistency, DOM wiring.
       - name: Structural validation
         run: node test/validate.mjs
+
+      # Fails when wrapCue's kinsoku branches (where every bug so far lived) lose coverage.
+      - name: Coverage gate
+        run: node test/coverage.mjs
