@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>字幕の自動改行ツール｜20字2行・禁則・表記統一・形式変換・検査（無料）</title>
-<meta name="description" content="SRT・ASS・VTTの字幕を1行20字・2行までに自動改行。禁則処理、表記の統一（用語集）、SRT/VTT/ASSの形式変換、1秒4文字の速さ検査、複数ファイルの一括処理に対応。登録不要・ブラウザ内で完結し、ファイルはアップロードされません。">
-<meta name="keywords" content="字幕 改行,字幕 自動改行,禁則処理,テロップ 改行,SRT 改行,ASS 改行,字幕 20文字,VTT 改行,YouTube 字幕">
+<title>字幕の自動改行ツール｜1行20字・2行・禁則処理・SRT/ASS/VTT対応（無料）</title>
+<meta name="description" content="SRT・ASS・VTTの字幕を1行20字・2行までに自動改行。日本語の禁則処理、数字と単位を切らない改行、長すぎる字幕の自動分割（時間は字数比で按分）、形式変換、用語集、1秒4文字の検査、複数ファイルの一括処理に対応。Netflix 13字など媒体別の目安も。登録不要・ブラウザ内で完結。">
+<meta name="keywords" content="字幕 改行,字幕 自動改行,テロップ 改行,禁則処理,SRT 改行,ASS 改行,VTT 改行,字幕 20文字,字幕 13文字,字幕 1行 何文字,字幕 分割,1秒4文字,Premiere 字幕 改行,Vrew 字幕 改行,文字起こし 改行">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#2F6BFF">
 <link rel="canonical" href="https://telop.icu/">
@@ -43,6 +43,11 @@
 {"@type":"Question","name":"検査は何を見ていますか？","acceptedAnswer":{"@type":"Answer","text":"1秒あたり4文字を超える速さ、表示時間が0.8秒未満または7秒超、1行の文字数超過、行頭の禁則文字、直前と同じ字幕の重複を指摘します。目安の自動判定なので最終判断は目視で行ってください。"}},
 {"@type":"Question","name":"SRTをASSに変換できますか？","acceptedAnswer":{"@type":"Answer","text":"はい。出力形式でASSを選ぶと変換できます。逆方向も同じ操作です。入力がASSのときはScript InfoとStylesをそのまま引き継ぎます。"}},
 {"@type":"Question","name":"用語集（表記の統一）はどう使いますか？","acceptedAnswer":{"@type":"Answer","text":"置換前 => 置換後 を1行に1つ書きます。長い語から先に置換されるので、サーバーとサーバを同時に登録しても取り違えません。"}},
+{"@type":"Question","name":"字幕は1行何文字が目安ですか？","acceptedAnswer":{"@type":"Answer","text":"映画・配信の字幕（Netflix日本語）は1行13字・2行、YouTubeの横型テロップは16〜20字・2行、ショートやリールの縦型は8〜10字・2行が目安とされます。このツールは1行の最大文字数を変えるだけで、どの基準にも合わせられます。"}},
+{"@type":"Question","name":"Netflixの13字基準に合わせられますか？","acceptedAnswer":{"@type":"Answer","text":"はい。1行の最大文字数を13、最大行数を2に設定してください。1秒4文字・表示時間0.8〜7秒の目安も検査で指摘します。配信先の指定があればその数値を優先してください。"}},
+{"@type":"Question","name":"縦型ショートのテロップは何文字が目安ですか？","acceptedAnswer":{"@type":"Answer","text":"1行8〜10字・2行がよく紹介されています。右側と下側はボタンや説明文が重なるため、テロップは画面の中ほどに置く前提で文字数を決めると収まりやすくなります。"}},
+{"@type":"Question","name":"2行目に1〜2語だけ残るのはなぜですか？","acceptedAnswer":{"@type":"Answer","text":"字幕ファイルの1行が字幕枠より少し長いと、読み込み先のソフトが最後の1〜2語を自動で折り返すためです。ファイル側で同じくらいの長さの2行に分けておけば、Premiere Pro・CapCut・DaVinci Resolve・各種プレーヤーで同じ見え方になります。"}},
+{"@type":"Question","name":"「1秒4文字」の検査はどう計算していますか？","acceptedAnswer":{"@type":"Answer","text":"字幕の文字数（話者ラベルを除く）を表示時間（秒）で割った値です。4文字/秒を超えた字幕を速いとして指摘し、表示時間が0.8秒未満・7秒超のものも表示します。基準は目安なので最終判断は目視で行ってください。"}},
 {"@type":"Question","name":"料金はかかりますか？","acceptedAnswer":{"@type":"Answer","text":"無料です。登録も不要です。"}}]}
 </script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="dc2b2ce0-68f7-4610-8369-55fa0394c2ea" data-domains="telop.icu"></script>
@@ -109,6 +114,8 @@
 <header><div class="wrap">
   <a class="logo" href="/"><span class="mark">↵</span> SubWrap</a>
   <a href="#tool" style="font-size:13px;color:var(--muted);text-decoration:none">ツールへ ↓</a>
+  <a href="#chars" style="font-size:13px;color:var(--muted);text-decoration:none;margin-left:16px">文字数の目安</a>
+  <a href="#software" style="font-size:13px;color:var(--muted);text-decoration:none;margin-left:16px">ソフト別</a>
   <a href="#batch" style="font-size:13px;color:var(--muted);text-decoration:none;margin-left:16px">一括処理 ↓</a>
 </div></header>
 
@@ -220,6 +227,33 @@
     <li>字幕制作の納品前チェック（行頭に句読点が来ていないか）</li>
   </ul>
 
+  <h2 id="chars">1行は何文字が目安？（媒体別の早見表）</h2>
+  <p class="lead">字幕・テロップの文字数は配信先で違います。「1行の最大文字数」を変えるだけで、どの基準にも合わせられます（既定は20字）。</p>
+  <div class="tablewrap">
+    <table class="cmp">
+      <thead><tr><th>用途</th><th>1行の目安</th><th>行数</th><th>このツールの設定</th></tr></thead>
+      <tbody>
+        <tr><td>映画・配信の字幕（Netflix 日本語）</td><td>13字（縦書き11字）</td><td>2行</td><td>13 に変更</td></tr>
+        <tr><td>YouTube 横型テロップ</td><td>16〜20字</td><td>2行</td><td>既定の20のまま</td></tr>
+        <tr><td>ショート・リール・TikTok（縦型）</td><td>8〜10字</td><td>2行</td><td>9 前後</td></tr>
+        <tr><td>納品仕様が指定されている場合</td><td>指定どおり</td><td>指定どおり</td><td>6〜60字で指定</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">※ Netflix の日本語字幕スタイルガイドは「1行13字・2行・1秒4文字・最長7秒」とされます（各種解説記事の要約）。配信先から指定がある場合はそちらが優先です。</p>
+
+  <h2 id="software">編集ソフト別：改行だけを直す手順</h2>
+  <p class="lead">どのソフトも「字幕ファイルの段階で改行を整えておく」のが確実です。ソフト内で折り返すと、画面幅によって2行目に1〜2語だけ残ることがあります。</p>
+  <ul>
+    <li><strong>Premiere Pro</strong> — SRT を読み込みキャプションとして配置。長い1行は「1行いっぱい＋2行目に1語」になりやすいので、読み込む前に整えておく</li>
+    <li><strong>CapCut / Vrew</strong> — 自動字幕を SRT で書き出し、ここで整えてから読み込み直す</li>
+    <li><strong>DaVinci Resolve</strong> — 「ファイル → 読み込み → 字幕」。行数はクリップ側ではなく字幕側で揃える</li>
+    <li><strong>YouTube Studio</strong> — 「字幕 → ファイルをアップロード → タイミングあり」。読み込み後の再改行は手作業になる</li>
+  </ul>
+
+  <h2 id="why">2行目に1〜2語だけ残るのはなぜ？</h2>
+  <p class="lead">字幕ファイルの1行が字幕枠より少し長いと、ソフト側が最後の1〜2語だけを折り返します。ファイル側で同じくらいの長さの2行に分けておけば、Premiere Pro・CapCut・DaVinci Resolve・各種プレーヤーで同じ見え方になります。「超えたとき」で自動分割を選ぶと、分割後の表示時間を字数比で配分するので、読み切れない字幕も残りません。</p>
+
   <h2>改行君・字幕エディタとの違い</h2>
   <p class="lead">同じ「自動改行」でも、向いている用途は違います。できること・できないことを並べると次のとおりです。</p>
   <div class="tablewrap">
@@ -249,8 +283,13 @@
 
   <p style="font-size:14px;color:#344054">向いているのは、AI で書き起こした字幕の仕上げ、外注先から届いた SRT のルール統一、納品前の禁則チェック。<strong>「AI の初稿のあと」</strong>の工程を手作業から外すための道具です。</p>
 
-  <h2>出力フォーマットについて</h2>
-  <p style="font-size:14px;color:#344054">入力の形式を自動判別し、同じ形式で出力します。SRT は <code>00:00:01,000</code> 形式、VTT は <code>00:00:01.000</code> 形式、ASS は元のヘッダーを維持したまま Dialogue 行を書き換えます。行数を超える字幕は、字数比で表示時間を按分して自動分割します（タイミングの合計は変わりません）。</p>
+  <h2 id="formats">SRT・ASS・VTT で改行はどう違う？</h2>
+  <ul>
+    <li><strong>SRT</strong> — 本文の改行はそのまま改行。2行にするなら本文に改行を1つ入れるだけ（<code>00:00:01,000</code> 形式）</li>
+    <li><strong>VTT</strong> — SRT と同じだが時刻は「.」区切り（<code>00:00:01.000</code>）。キュー設定は保たれます</li>
+    <li><strong>ASS</strong> — 本文の改行は <code>\N</code>。<code>Script Info</code> と <code>Styles</code>、各行の余白（MarginV など）は維持したまま、<code>Dialogue</code> 行だけを書き換えます</li>
+  </ul>
+  <p class="lead">行数を超える字幕は、字数比で表示時間を按分して自動分割します（タイミングの合計は変わりません）。</p>
 
   <h2>よくある質問</h2>
   <details><summary>なぜ20字2行なのですか？</summary><p>日本の動画字幕の慣習で、1行20字前後・2行までが読みやすいとされています。YouTube の字幕もこの範囲に収まると視認性が上がります。設定で変更できます。</p></details>
@@ -262,6 +301,11 @@
   <details><summary>検査は何を見ていますか？</summary><p>1秒あたり4文字を超える速さ、表示時間が0.8秒未満または7秒超、1行の文字数超過、行頭の禁則文字、直前と同じ字幕の重複を指摘します。あくまで目安の自動判定なので、最終的な判断は目視で行ってください。</p></details>
   <details><summary>SRTをASSに変換できますか？</summary><p>はい。「出力形式」で ASS を選ぶと変換できます。逆方向（ASS → SRT / VTT）も同じ操作です。入力が ASS のときは Script Info と Styles をそのまま引き継ぎ、SRT から変換するときは既定のスタイルで出力します。</p></details>
   <details><summary>用語集（表記の統一）はどう使いますか？</summary><p>「表記の統一（用語集）」を開き、<code>置換前 =&gt; 置換後</code> を1行に1つ書きます。たとえば <code>サーバー =&gt; サーバ</code>。長い語から先に置換されるので、<code>サーバー</code> と <code>サーバ</code> を同時に登録しても取り違えません。</p></details>
+  <details><summary>字幕は1行何文字が目安ですか？</summary><p>用途で変わります。映画・配信の字幕（Netflix 日本語）は1行13字・2行、YouTube の横型テロップは16〜20字・2行、ショートやリールの縦型は8〜10字・2行が目安とされます。このツールは「1行の最大文字数」を変えるだけで、どの基準にも合わせられます。</p></details>
+  <details><summary>Netflixの13字基準に合わせられますか？</summary><p>はい。「1行の最大文字数」を13に、最大行数を2に設定してください。1秒4文字・表示時間0.8〜7秒の目安も検査で指摘します。配信先から指定がある場合はその数値を優先してください。</p></details>
+  <details><summary>縦型ショートのテロップは何文字が目安ですか？</summary><p>1行8〜10字・2行がよく紹介されています。右側と下側はボタンや説明文が重なるため、テロップは画面の中ほどに置く前提で文字数を決めると収まりやすくなります。</p></details>
+  <details><summary>2行目に1〜2語だけ残るのはなぜですか？</summary><p>字幕ファイルの1行が字幕枠より少しだけ長いと、読み込み先のソフトが最後の1〜2語を自動で折り返すためです。ファイル側で同じくらいの長さの2行に分けておけば、Premiere Pro・CapCut・DaVinci Resolve・各種プレーヤーで同じ見え方になります。</p></details>
+  <details><summary>「1秒4文字」の検査はどう計算していますか？</summary><p>字幕の文字数（話者ラベルを除く）を表示時間（秒）で割った値です。4文字/秒を超えた字幕を「速い」として指摘します。表示時間が0.8秒未満、7秒超のものもあわせて表示します。基準は目安なので、最終的な判断は目視で行ってください。</p></details>
   <details><summary>料金はかかりますか？</summary><p>無料です。登録も不要です。</p></details>
 
   <footer>
