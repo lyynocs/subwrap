@@ -85,6 +85,16 @@ check(robots.includes(`https://${host}/sitemap.xml`), 'robots.txt Sitemap points
 check(sitemap.includes(`<loc>https://${host}/</loc>`), 'sitemap.xml <loc> uses the same host');
 check(!/localhost\.cc/i.test(robots + sitemap), 'no placeholder domain in robots/sitemap');
 
+// Crawlers parse the first line literally: a UTF-8 BOM in front of "User-agent"
+// makes it an unknown directive, and the Sitemap line may be ignored.
+console.log('\nCrawler files');
+for (const f of ['robots.txt', 'sitemap.xml', 'index.html']) {
+  const b = readFileSync(join(here, '..', f));
+  check(!(b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF), `${f} has no UTF-8 BOM`);
+}
+check(robots.startsWith('User-agent:'), 'robots.txt starts with User-agent');
+check(/^Sitemap:\s+https:\/\/\S+$/m.test(robots), 'robots.txt has a Sitemap line');
+
 console.log(`\n${'-'.repeat(52)}`);
 if (bad) { console.log(`RESULT: FAILED (${bad})`); process.exit(1); }
 console.log('RESULT: OK');
