@@ -109,6 +109,31 @@ for (const f of ['robots.txt', 'sitemap.xml', 'index.html']) {
 check(robots.startsWith('User-agent:'), 'robots.txt starts with User-agent');
 check(/^Sitemap:\s+https:\/\/\S+$/m.test(robots), 'robots.txt has a Sitemap line');
 
+console.log('\nPages');
+const PAGES = [
+  { file: 'index.html', url: `https://${host}/` },
+  { file: 'articles/subtitle-linebreak-implementation/index.html', url: `https://${host}/articles/subtitle-linebreak-implementation/` },
+];
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const pageHtml = {};
+for (const p of PAGES) {
+  const abs = join(here, '..', p.file);
+  const text = readFileSync(abs, 'utf8');
+  pageHtml[p.file] = text;
+  const bytes = readFileSync(abs);
+  check(!(bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF), `${p.file}: no BOM`);
+  check(text.includes(`<link rel="canonical" href="${p.url}">`), `${p.file}: canonical is ${p.url}`);
+  check(text.includes(`<title>`), `${p.file}: has a title`);
+  check(locs.includes(p.url), `sitemap lists ${p.url}`);
+  const blocks = [...text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  let parsed = 0;
+  for (const b of blocks) { try { JSON.parse(b[1]); parsed++; } catch { /* counted below */ } }
+  check(blocks.length > 0 && parsed === blocks.length, `${p.file}: all ${blocks.length} JSON-LD blocks parse`);
+}
+check(Object.keys(pageHtml).length === locs.length, 'sitemap URL count matches page count', `${locs.length} vs ${PAGES.length}`);
+check(pageHtml['index.html'].includes('href="/articles/subtitle-linebreak-implementation/"'), 'home page links to the article');
+check(pageHtml['articles/subtitle-linebreak-implementation/index.html'].includes('href="/"'), 'article links back to the tool');
+
 console.log(`\n${'-'.repeat(52)}`);
 if (bad) { console.log(`RESULT: FAILED (${bad})`); process.exit(1); }
 console.log('RESULT: OK');

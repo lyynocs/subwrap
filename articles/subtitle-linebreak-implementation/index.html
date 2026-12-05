@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日本語字幕の自動改行を実装する｜禁則・数字と単位・時間按分・ASS保持・依存なしZIP</title>
+<meta name="description" content="日本語字幕の自動改行を自前で実装したときのメモ。禁則処理を3経路で通す話、2026年を2026と年に割らない話、行数超過の時間按分、ASSのヘッダー保持、依存なしZIP、単一HTMLをNodeでテストする方法まで、コード付きでまとめます。">
+<meta name="keywords" content="字幕 改行,禁則処理,SRT 改行,ASS 改行,JavaScript,時間按分,字幕 自動分割">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#2F6BFF">
+<link rel="canonical" href="https://telop.icu/articles/subtitle-linebreak-implementation/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SubWrap">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://telop.icu/articles/subtitle-linebreak-implementation/">
+<meta property="og:title" content="日本語字幕の自動改行を実装する：禁則・数字と単位・時間按分・ASS保持">
+<meta property="og:description" content="禁則処理を3経路で通す、2026年を割らない、行数超過の時間按分、ASSのヘッダー保持、依存なしZIP、単一HTMLのテスト方法。実装メモをコード付きで。">
+<meta property="og:image" content="https://telop.icu/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="日本語字幕の自動改行を実装する">
+<meta name="twitter:description" content="禁則・数字と単位・時間按分・ASS保持・依存なしZIP。実装メモ。">
+<meta name="twitter:image" content="https://telop.icu/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232F6BFF'/><path d='M26 40h48M26 54h30' stroke='white' stroke-width='9' stroke-linecap='round'/><path d='M62 66l10 6-10 6z' fill='white'/></svg>">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"日本語字幕の自動改行を実装する：禁則・数字と単位・時間按分・ASS保持・依存なしZIP","description":"日本語字幕の自動改行を自前で実装したときのメモ。禁則処理、数字と単位、時間按分、ASS保持、依存なしZIP、単一HTMLのテスト方法。","url":"https://telop.icu/articles/subtitle-linebreak-implementation/","datePublished":"2026-12-05","dateModified":"2026-12-05","inLanguage":"ja","author":{"@type":"Person","name":"lynocs","url":"https://github.com/lyynocs"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://telop.icu/articles/subtitle-linebreak-implementation/"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"SubWrap","item":"https://telop.icu/"},{"@type":"ListItem","position":2,"name":"実装メモ","item":"https://telop.icu/articles/subtitle-linebreak-implementation/"}]}
+</script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="dc2b2ce0-68f7-4610-8369-55fa0394c2ea" data-domains="telop.icu"></script>
+<style>
+  :root{--ink:#101828;--muted:#667085;--line:#E4E7EC;--blue:#2F6BFF;--soft:#F6F8FC}
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);line-height:1.9;
+       font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo","Noto Sans JP",sans-serif}
+  .wrap{max-width:780px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:700;text-decoration:none;color:var(--ink)}
+  .mark{width:26px;height:26px;border-radius:7px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1}
+  header a.tool{font-size:13px;color:var(--muted);text-decoration:none}
+  .meta{font-size:12.5px;color:var(--muted);margin:26px 0 0}
+  h1{font-size:27px;line-height:1.5;letter-spacing:-.01em;margin:10px 0 14px}
+  h2{font-size:19px;margin:42px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+  h3{font-size:16px;margin:26px 0 6px}
+  p{font-size:15px;margin:14px 0}
+  ul,ol{padding-left:22px;font-size:15px}
+  li{margin:6px 0}
+  a{color:var(--blue)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--soft);
+       border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  pre{background:#0E1626;color:#E6EDF7;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.7}
+  pre code{background:none;border:0;padding:0;color:inherit;font-size:13px}
+  .callout{border:1px solid var(--line);border-left:4px solid var(--blue);background:var(--soft);
+           border-radius:8px;padding:12px 14px;font-size:14px;margin:18px 0}
+  .callout.warn{border-left-color:#B54708;background:#FFFAEB}
+  .callout .t{font-weight:700;margin-right:6px}
+  .tablewrap{overflow-x:auto;margin:16px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:520px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  thead th{background:var(--soft);font-size:13px;white-space:nowrap}
+  .cta{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:36px 0;background:var(--soft)}
+  .cta p{margin:6px 0;font-size:14px;color:#344054}
+  .cta a.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;
+             border-radius:9px;padding:9px 16px;font-size:14px;margin-top:6px}
+  footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 0 40px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="/"><span class="mark">↵</span> SubWrap</a>
+  <a class="tool" href="/">字幕の自動改行ツール →</a>
+</div></header>
+
+<main class="wrap">
+  <p class="meta">2026-12-05 · 実装メモ</p>
+  <h1>日本語字幕の自動改行を実装する：禁則・数字と単位・時間按分・ASS保持・依存なしZIP</h1>
+
+  <p>日本語字幕を「1行20字・2行まで」に整えるツールを、単一 HTML・依存ゼロで書きました。この記事はその実装メモです。動くコードと、実際に踏んだ落とし穴だけを並べます。</p>
+  <p>対象は SRT / ASS / VTT の字幕ファイルで、処理はすべてブラウザ内で完結します（ファイルはアップロードされません）。</p>
+
+  <h2 id="structure">1. 全体の構造</h2>
+  <pre><code>// 1. 形式を判定してパース
+const fmt = detect(src);           // 'srt' | 'ass' | 'vtt' | 'text'
+const cues = parse[fmt](src);      // [{start, end, text}, ...]
+
+// 2. 1字幕ずつ折り返す
+const wrapped = cues.map(c =&gt; ({ ...c, lines: wrapCue(c.text, 20) }));
+
+// 3. 行数オーバーは分割して時間を按分
+// 4. 元の形式で組み立て直す</code></pre>
+
+  <h2 id="kinsoku">2. 禁則処理は「2つのリスト」でほぼ足りる</h2>
+  <p>JIS の禁則を全部やるとキリがないので、字幕で実害が出る2種類だけに絞りました。</p>
+  <pre><code>// 行頭に来てはいけない：句読点・閉じ括弧・長音符・小書き仮名
+const NG_HEAD = '、。，．！？!?）)」』】〕〉》］｝ー…‥ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ';
+// 行末に来てはいけない：開き括弧
+const NG_TAIL = '（(「『【〔〈《［｛';</code></pre>
+  <p>分割位置が決まったあと、行頭が <code>NG_HEAD</code> なら前行にぶら下げる、行末が <code>NG_TAIL</code> なら1文字戻す。</p>
+
+  <div class="callout warn"><span class="t">落とし穴</span>同じ判定を3箇所で使う必要があります。硬切り（文字数で切る）、行送り（次の塊を次行へ送る）、ぶら下げ（行頭禁則を前行へ付ける）は別々のコード経路です。1箇所だけ直すと、テストでは通るのに実ファイルでは割れます。実際そうなりました。</div>
+
+  <h2 id="numunit">3. 「数字と単位」の途中で切らない</h2>
+  <p>英単語の保護はすぐ書けますが、日本語では足りません。</p>
+  <pre><code>const isWordChar = c =&gt; /[A-Za-z0-9０-９]/.test(c || '');</code></pre>
+  <p>これだけだと <code>2026年</code> が <code>2026</code> / <code>年</code> に割れます。<code>年</code> は <code>isWordChar</code> に該当しないからです。数字とその直後の漢字・かな（<code>2026年</code>、<code>3つ</code>、<code>1人</code>）は切りません。</p>
+  <pre><code>const isDigit = c =&gt; /[0-9０-９]/.test(c || '');
+const isJa = c =&gt; /[\u3040-\u309F\u30A0-\u30FF\u3400-\u9FFF\uFF66-\uFF9F]/.test(c || '');
+const isNumUnit = (a, b) =&gt; (isDigit(a) &amp;&amp; isJa(b)) || (isJa(a) &amp;&amp; isDigit(b));
+const canBreak = (a, b) =&gt; !(isWordChar(a) &amp;&amp; isWordChar(b)) &amp;&amp; !isNumUnit(a, b);</code></pre>
+
+  <h2 id="timing">4. 行数オーバーは「等分」ではなく「字数比」で時間を配る</h2>
+  <p>1字幕が6秒で4行になったら、2行ずつ2つの字幕に分割します。このとき表示時間を等分すると失敗します。前半の文字が多いのに3秒しかない、という状態になるからです。</p>
+  <pre><code>const groups = [];
+for (let i = 0; i &lt; w.lines.length; i += maxLines) groups.push(w.lines.slice(i, i + maxLines));
+
+const total = groups.reduce((a, g) =&gt; a + g.join('').length, 0) || 1;
+const dur = c.end - c.start;
+let t = c.start;
+groups.forEach((g, i) =&gt; {
+  const len = g.join('').length;
+  const end = i === groups.length - 1
+    ? c.end
+    : Math.min(t + Math.max(20, Math.round(dur * len / total)), c.end);
+  result.push({ ...c, start: t, end, lines: g });
+  t = end;
+});</code></pre>
+  <ul>
+    <li>最初と最後は元の start / end に固定し、間だけ按分する（合計時間は変えない）</li>
+    <li><code>Math.max(20, ...)</code> は極端に短い断片が 0ms になるのを防ぐ下限</li>
+    <li><code>Math.min(..., c.end)</code> を忘れると、後続の start が cue の終端を超えて負の duration が出ます</li>
+  </ul>
+
+  <h2 id="ass">5. ASS は「ヘッダーを触らない」</h2>
+  <p>ASS を読み書きするとき一番まずいのは、書き出し時に <code>[Script Info]</code> や <code>[V4+ Styles]</code> を作り直してしまうことです。フォントも解像度もスタイル名も失われます。</p>
+  <p>方針は「ヘッダーは文字列として保持し、<code>Dialogue:</code> 行だけ書き換える」。さらに各行の <code>Layer</code> / <code>MarginL</code> / <code>MarginR</code> / <code>MarginV</code> も引き継ぎます。</p>
+  <pre><code>const row = c =&gt; `Dialogue: ${c.layer ?? '0'},${assTime(c.start)},${assTime(c.end)},` +
+  `${c.style || 'Default'},${c.name || ''},${c.marginl ?? '0'},${c.marginr ?? '0'},${c.marginv ?? '0'},` +
+  `${c.effect || ''},${c.lines.join('\\N')}`;
+
+return originalHead + '\n' + cues.map(row).join('\n') + '\n';</code></pre>
+  <p><code>MarginV</code> は字幕の縦位置です。ここを 0 で埋めていた時期があり、<code>MarginV=30</code> の字幕が全部上に飛びました。例外も出ないので、映像に重ねて初めて気づくタイプの不具合です。</p>
+  <div class="callout"><span class="t">補足</span>ASS の本文改行は <code>\N</code>。パース時に <code>\N</code> を改行に直し、出力時に <code>\N</code> へ戻します。<code>{\pos(...)}</code> などのインラインタグは除去されるため、位置指定を使っているファイルでは事前確認が必要です。</div>
+
+  <h2 id="zip">6. 依存なしで ZIP を作る</h2>
+  <p>複数ファイルをまとめて保存するのに、ライブラリを入れたくありませんでした。必要なのは「無圧縮（store）」「CRC32」「ファイル名を UTF-8 として扱う」の3つだけです。</p>
+  <pre><code>const CRC_TABLE = (() =&gt; {
+  const t = new Uint32Array(256);
+  for (let n = 0; n &lt; 256; n++) {
+    let c = n;
+    for (let k = 0; k &lt; 8; k++) c = (c &amp; 1) ? (0xEDB88320 ^ (c &gt;&gt;&gt; 1)) : (c &gt;&gt;&gt; 1);
+    t[n] = c &gt;&gt;&gt; 0;
+  }
+  return t;
+})();</code></pre>
+  <p>ローカルヘッダの汎用フラグ <strong>bit11</strong> を立てるのが肝です。立てないと Windows のエクスプローラで日本語ファイル名が文字化けします。</p>
+  <pre><code>// 汎用フラグ bit11 = ファイル名は UTF-8
+const local = [u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(time), u16(date),
+               u32(crc), u32(len), u32(len), u16(name.length), u16(0), name, data];</code></pre>
+  <p>100行かからずに書けました。書き出した ZIP は Windows の <code>Expand-Archive</code> で解凍して、中身とファイル名が一致することを確認しています。</p>
+
+  <h2 id="test">7. 単一 HTML のロジックを Node でテストする</h2>
+  <p>単一 HTML の弱点はテストしにくいこと。<code>index.html</code> の <code>&lt;script type="module"&gt;</code> を抜き出し、偽の DOM を渡して <code>vm</code> でそのまま実行しています。</p>
+  <pre><code>const code = html.match(/&lt;script type="module"&gt;([\s\S]*?)&lt;\/script&gt;/)[1];
+const sandbox = {
+  document: { getElementById: id =&gt; els.get(id) || mkEl(id), createElement: () =&gt; mkEl('c') },
+  window: {}, navigator: { clipboard: { writeText: async () =&gt; {} } },
+  Blob: class {}, URL: { createObjectURL: () =&gt; '', revokeObjectURL() {} },
+  setTimeout: () =&gt; 0, TextEncoder, TextDecoder, console,
+};
+vm.createContext(sandbox);
+vm.runInContext(code + '\nglobalThis.__api = { wrapCue, processText, buildZip };', sandbox,
+  { filename: 'index.inline.js' });</code></pre>
+  <p><strong>DOM は偽物、アルゴリズムは本物。</strong>リファクタしても回帰がすぐ分かります。現在 281 アサーション、V8 のカバレッジで行 99.5% / ブロック 87.7% です。</p>
+  <div class="callout warn"><span class="t">落とし穴</span>テスト用 DOM は <code>textContent</code> と <code>innerHTML</code> をミラーさせてください。別々のフィールドにすると、実装が <code>textContent</code> に書いたエラー文をテストが <code>innerHTML</code> から読んで、前回の成功出力を読んでしまう（＝テストが嘘をつく）。これで2つのエラー経路が長期間カバーされていませんでした。</div>
+
+  <h2 id="bugs">8. 見つかった不具合（抜粋）</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>症状</th><th>原因</th><th>修正</th></tr></thead>
+      <tbody>
+        <tr><td><code>2026年</code> が <code>2026</code> / <code>年</code> に分割</td><td>英数字ガードが ASCII しか見ていない</td><td>数字と和字の境界を別判定に</td></tr>
+        <tr><td>特定入力でブラウザが固まる</td><td>行末禁則で唯一の開き括弧を消し、切った文字数が 0 になる</td><td>「どの経路でも最低1文字は消費する」を保証</td></tr>
+        <tr><td><code>maxChars</code> を超える行が出る</td><td>禁則連打の分岐が行幅を見ていなかった</td><td>幅で clamp（幅は硬い制約、禁則は譲る）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>3つ目は方針の問題でもあります。<strong>禁則連打が行幅より長い場合、物理的に両立できません。</strong>そのときは幅を守り、行頭禁則の違反を受け入れる、と決めました。</p>
+
+  <h2 id="corpus">9. 回帰に使っているデータ</h2>
+  <p>公開されている日本語字幕コーパス（約 11,500 ファイル・約 599 万字幕）で、20字 / 16字 / 32字の3条件を通しています。34,590 ラウンドで FAIL 0。人手で見つからない破綻は、この規模のファイルを通すと出てきます。</p>
+
+  <h2 id="summary">まとめ</h2>
+  <p>字幕の自動改行は「文字数で切る」だけなら30行で書けます。実務で使えるものにするには、<strong>禁則・数字と単位・時間按分・元形式の保持</strong>の4つが要りました。</p>
+  <p>そして一番効いたのは、アルゴリズムそのものより<strong>テストの形</strong>でした。単一 HTML を <code>vm</code> で回す仕組みさえ作れば、DOM に依存しないロジックは全部自動で守れます。</p>
+
+  <div class="cta">
+    <p><strong>作ったもの</strong>：SRT / ASS / VTT を1行20字・2行に整えるブラウザツール。無料・登録不要・処理は端末内で完結します。</p>
+    <p><strong>ソース</strong>：<a href="https://github.com/lyynocs/subwrap">github.com/lyynocs/subwrap</a>（MIT）</p>
+    <a class="btn" href="/">ツールを使ってみる</a>
+  </div>
+
+  <p style="font-size:12.5px;color:#667085">この記事には自作ツールの紹介を含みます。</p>
+
+  <footer>
+    <div>SubWrap — 日本語字幕の改行・表記統一・変換・検査ツール</div>
+    <div><a href="/">ツール</a> · <a href="https://github.com/lyynocs/subwrap">GitHub</a></div>
+  </footer>
+</main>
+</body>
+</html>
