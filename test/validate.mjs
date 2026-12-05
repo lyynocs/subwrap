@@ -42,6 +42,20 @@ for (const [re, label] of [
   [/<html lang="ja">/, 'lang=ja'],
 ]) check(re.test(html), label);
 
+// The title was updated once without the OG/Twitter copies, which kept stale
+// phrasing in social cards and in crawler-facing previews.
+const pageTitle = html.match(/<title>(.*?)<\/title>/)[1];
+const ogTitle = html.match(/<meta property="og:title" content="([^"]*)"/)?.[1] || '';
+const twTitle = html.match(/<meta name="twitter:title" content="([^"]*)"/)?.[1] || '';
+const ogDesc = html.match(/<meta property="og:description" content="([^"]*)"/)?.[1] || '';
+const twDesc = html.match(/<meta name="twitter:description" content="([^"]*)"/)?.[1] || '';
+const head = (s) => s.split('｜')[0];
+check(ogTitle && head(ogTitle) === head(pageTitle), 'og:title shares the title headline', ogTitle);
+check(twTitle && head(twTitle).startsWith('字幕の自動改行ツール'), 'twitter:title carries the primary keyword', twTitle);
+check(ogDesc.length >= 60, 'og:description is descriptive enough', String(ogDesc.length));
+check(twDesc.length >= 30, 'twitter:description is descriptive enough', String(twDesc.length));
+check(!/20字・2行・禁則処理に自動対応/.test(html), 'no stale pre-rename phrasing left in meta tags');
+
 console.log('\nMarkup balance');
 for (const tag of ['details', 'table', 'tbody', 'thead', 'div', 'main', 'textarea', 'select']) {
   const open = (html.match(new RegExp(`<${tag}[\\s>]`, 'g')) || []).length;
